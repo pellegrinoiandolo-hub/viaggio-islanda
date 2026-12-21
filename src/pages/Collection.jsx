@@ -5,23 +5,25 @@ import { COLS } from '../lib/schema.js'
 import Card, { Editor } from '../components/Card.jsx'
 import TripMap from '../components/Map.jsx'
 import { dayNum, eur, today, ymd } from '../lib/util.js'
+import { exportXlsx, inEur, settle } from '../lib/costs.js'
 
 function Costs({ t }) {
-  const C = t.byCol.costs || [], m = t.members, n = m.length || 1
-  const ev = (c) => c.cur === 'ISK' ? (+c.amount || 0) / t.rate : (+c.amount || 0)
-  const tot = C.reduce((s, c) => s + ev(c), 0), share = tot / n
-  const paid = Object.fromEntries(m.map((x) => [x, 0])); C.forEach((c) => { if (c.payer in paid) paid[c.payer] += ev(c) })
-  const bal = m.map((x) => [x, paid[x] - share])
-  const cats = {}; C.forEach((c) => { const k = c.cat || 'Altro'; cats[k] = (cats[k] || 0) + ev(c) }); const cmax = Math.max(1, ...Object.values(cats))
-  const deb = bal.filter((b) => b[1] < -0.5).map((b) => [...b]).map(([a, v]) => [a, -v]), cre = bal.filter((b) => b[1] > 0.5).map((b) => [...b]), mv = []
-  let i = 0, j = 0
-  while (i < deb.length && j < cre.length) { const x = Math.min(deb[i][1], cre[j][1]); mv.push(`${deb[i][0]} dà ${eur(x)} a ${cre[j][0]}`); deb[i][1] -= x; cre[j][1] -= x; if (deb[i][1] < 0.5) i++; if (cre[j][1] < 0.5) j++ }
-  const b = +t.info.budget || 0
+  const C = t.byCol.costs || [], m = t.members
+  const { tot, paid, owed, bal, moves } = settle(C, m, t.rate)
+  const cats = {}; C.forEach((c) => { const k = c.cat || 'Altro'; cats[k] = (cats[k] || 0) + inEur(c, t.rate) }); const cmax = Math.max(1, ...Object.values(cats))
+  const b = +t.info.budget || 0, mine = t.me in owed, share = mine ? owed[t.me] : tot / (m.length || 1)
+  const [busy, setBusy] = useState(false)
+  async function xlsx() {
+    setBusy(true)
+    try { await exportXlsx(C, m, t.rate, t.info.name || 'Islanda 2027') } catch (e) { t.say('Esportazione non riuscita: ' + e.message) }
+    setBusy(false)
+  }
   return <div className="summary">
-    <div className="figure"><b>{eur(tot)}</b><span>speso in tutto</span></div>
-    <div className="figure"><b>{eur(share)}</b><span>a testa{b ? ' su ' + eur(b) : ''}</span>{b > 0 && <div className="bar"><i style={{ width: Math.min(100, share / b * 100) + '%' }} /></div>}</div>
-    <div className="panel"><h3>Saldi</h3>{bal.length ? bal.map(([x, v]) => <div className="bal" key={x}><span>{x}</span><span className="note">ha pagato {eur(paid[x])}</span>{Math.abs(v) < 0.5 ? <b>{eur(0)}</b> : <b className={v > 0 ? 'pos' : 'neg'}>{v > 0 ? '+' : ''}{eur(v)}</b>}</div>) : <p className="note">Aggiungi i partecipanti in Impostazioni.</p>}
-      <div className="moves">{mv.length ? mv.map((x) => <p key={x}>{x}</p>) : <p className="note">Siete in pari.</p>}</div></div>
+    <div className="figure"><b>{eur(tot)}</b><span>speso in tutto</span>
+      {C.length > 0 && <p><button className="btn-quiet" onClick={xlsx} disabled={busy}>{busy ? 'Preparo il file…' : 'Esporta in Excel'}</button></p>}</div>
+    <div className="figure"><b>{eur(share)}</b><span>{mine ? 'la tua parte' : 'in media a testa'}{b ? ' su ' + eur(b) : ''}</span>{b > 0 && <div className="bar"><i style={{ width: Math.min(100, share / b * 100) + '%' }} /></div>}</div>
+    <div className="panel"><h3>Saldi</h3>{bal.length ? bal.map(([x, v]) => <div className="bal two" key={x}><span className="bal-who"><span>{x}</span><span className="note">ha pagato {eur(paid[x])}, sua parte {eur(owed[x])}</span></span>{Math.abs(v) < 0.5 ? <b>{eur(0)}</b> : <b className={v > 0 ? 'pos' : 'neg'}>{v > 0 ? '+' : ''}{eur(v)}</b>}</div>) : <p className="note">Aggiungi i partecipanti in Impostazioni.</p>}
+      <div className="moves">{moves.length ? moves.map(([a, c, x]) => <p key={a + c}>{a} dà {eur(x)} a {c}</p>) : <p className="note">Siete in pari.</p>}</div></div>
     <div className="panel"><h3>Per categoria</h3>{Object.entries(cats).sort((a, b) => b[1] - a[1]).map(([k, v]) => <div className="bal" key={k}><span>{k}</span><div className="bar"><i style={{ width: v / cmax * 100 + '%' }} /></div><b>{eur(v)}</b></div>)}{!C.length && <p className="note">Nessuna spesa ancora.</p>}</div>
   </div>
 }

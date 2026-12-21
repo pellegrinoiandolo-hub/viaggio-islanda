@@ -3,6 +3,7 @@ import { BrowserRouter, NavLink, Route, Routes, useLocation } from 'react-router
 import { TripProvider, useTrip } from './lib/store.jsx'
 import Home from './pages/Home.jsx'
 import Collection from './pages/Collection.jsx'
+import Diary from './pages/Diary.jsx'
 import { Gate, More, Photos, Settings } from './pages/Other.jsx'
 import { Toast } from './components/ui.jsx'
 
@@ -24,6 +25,7 @@ export const NAV = [
   { to: '/prenotazioni', label: 'Da prenotare', hint: 'Cosa manca prima di partire' },
   { to: '/spese', label: 'Spese', tab: I.euro },
   { to: '/bagaglio', label: 'Bagaglio', hint: 'Lista comune e personale' },
+  { to: '/diario', label: 'Diario', hint: 'Foto, note e spese di ogni giorno' },
   { to: '/foto', label: 'Foto', hint: 'La galleria del gruppo' },
   { to: '/guida', label: 'Guida pratica', hint: 'Guida, soldi, meteo, sicurezza' },
   { to: '/contatti', label: 'Contatti', hint: 'Numeri utili' },
@@ -46,9 +48,13 @@ function Shell() {
       {t.me && <p className="side-me">Sei {t.me}</p>}
     </aside>
     <main id="main">
+      {(t.offline || t.pending > 0) && <p className="offline" role="status">{t.offline ? 'Senza rete. ' : 'Invio in corso. '}
+        {t.syncedAt ? 'Dati aggiornati al ' + new Date(t.syncedAt).toLocaleString('it-IT', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + '. ' : ''}
+        {t.pending > 0 ? (t.pending === 1 ? '1 modifica in attesa di invio.' : t.pending + ' modifiche in attesa di invio.') : ''}</p>}
       <Routes>
         <Route path="/" element={<Home />} />
         {Object.entries(COL_ROUTES).map(([p, c]) => <Route key={p} path={'/' + p} element={<Collection col={c} key={c} />} />)}
+        <Route path="/diario" element={<Diary />} />
         <Route path="/foto" element={<Photos />} />
         <Route path="/impostazioni" element={<Settings />} />
         <Route path="/altro" element={<More />} />

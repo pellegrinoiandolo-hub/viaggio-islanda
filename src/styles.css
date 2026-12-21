@@ -13,9 +13,9 @@
   --sea: #20546B;
   --sea-deep: #163B4C;
   --lava: light-dark(#B23A26, #F08A72);
-  --display: "Archivo", system-ui, sans-serif;
-  --text: "Literata", Georgia, serif;
-  --ui: "Archivo", system-ui, sans-serif;
+  --display: "Archivo Variable", system-ui, sans-serif;
+  --text: "Literata Variable", Georgia, serif;
+  --ui: "Archivo Variable", system-ui, sans-serif;
   --r: 6px;
 }
 * { box-sizing: border-box; min-width: 0 }
@@ -154,22 +154,26 @@ main { padding: 0 0 80px }
 .bar i { display: block; height: 100%; background: var(--lupine) }
 .bal { display: grid; grid-template-columns: minmax(0, 7em) minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 6px 0 }
 .bal .bar { margin: 0 }
+.bal-who { display: grid } .bal-who .note { font-size: 13px }
+.bal.two { grid-template-columns: minmax(0, 1fr) auto }
 .pos { color: var(--moss) } .neg { color: var(--lava) }
 .moves { margin-top: 10px; font-weight: 700 }
 .map-panel { margin-bottom: 22px }
 
 /* map */
-.map { width: 100%; height: auto; display: block }
-.map .land { fill: light-dark(#D6E3CC, #23332B); stroke: light-dark(#9FB39A, #3B5446); stroke-width: 2 }
-.map .ice { fill: light-dark(#FFFFFF, #C9DFE7) }
-.map .route { fill: none; stroke: var(--lupine); stroke-width: 3; stroke-dasharray: 8 7 }
-.map .lbl { font: 700 18px var(--ui); fill: var(--ink) }
-.map .lbl-ice { fill: #4E6E7C; font-size: 16px }
-.map .pt { cursor: pointer }
-.map .pt circle { fill: var(--lupine); stroke: var(--card); stroke-width: 3 }
-.map .pt text { font: 800 14px var(--ui); fill: #fff; text-anchor: middle; dominant-baseline: central; pointer-events: none }
-.map .pt.dim { opacity: .35 }
-.map .pt.on circle { fill: var(--lava) }
+.tmap { position: relative }
+.tmap-box { height: 440px; border-radius: var(--r); background: light-dark(#B9D3DE, #1A3340); z-index: 0 }
+@media (max-width: 600px) { .tmap-box { height: 340px } }
+.tmap.big { position: fixed; inset: 0; z-index: 45; background: var(--bg) }
+.tmap.big .tmap-box { height: 100%; border-radius: 0 }
+.tmap-btn { position: absolute; top: 10px; right: 10px; z-index: 500; min-height: 40px; padding: 0 14px; border: 1px solid var(--line); border-radius: var(--r); background: var(--card); font-weight: 700; cursor: pointer }
+.tmap.big .tmap-btn { top: calc(10px + env(safe-area-inset-top)) }
+.tmap-note { position: absolute; left: 10px; bottom: 22px; z-index: 500; margin: 0; font-size: 12.5px; background: var(--card); padding: 3px 8px; border-radius: 4px }
+.leaflet-marker-icon.pin { display: grid; place-items: center; border-radius: 50%; background: #5B4BA6; border: 3px solid #fff; color: #fff; font: 800 13px/1 var(--ui); box-shadow: 0 1px 3px rgba(0,0,0,.35) }
+.pin.on { background: #B23A26 }
+.pin.dim { opacity: .55 }
+.leaflet-container { font-family: var(--ui) }
+.leaflet-tooltip { font-weight: 700 }
 
 /* home */
 .hero .cover-big { aspect-ratio: auto; height: min(68vh, 640px); min-height: 380px }
@@ -193,6 +197,49 @@ main { padding: 0 0 80px }
 .conv { display: grid; grid-template-columns: 1fr 1fr; gap: 10px }
 .strip { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px }
 .strip img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 4px; display: block }
+
+/* offline banner */
+.offline { margin: 0; padding: 8px clamp(16px, 4vw, 48px); background: light-dark(#FBEBC8, #3A3017); border-bottom: 1px solid var(--sulphur); font-size: 14px; font-weight: 600 }
+
+/* diary */
+.diary-list { display: grid; gap: 22px }
+.diary { scroll-margin-top: 16px }
+.diary .title { margin-bottom: 14px }
+.diary-photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 6px; margin-bottom: 10px }
+.diary-photos button { padding: 0; border: 0; background: none; cursor: zoom-in }
+.diary-photos img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 4px; display: block }
+.diary-h { font-size: 22px; margin: 22px 0 8px; display: flex; justify-content: space-between; gap: 10px }
+.diary-h span { font-family: var(--ui); font-stretch: 100%; font-size: 18px }
+.diary-note { font-family: var(--text); border-left: 3px solid var(--lupine); padding: 2px 0 2px 12px; margin: 10px 0 }
+.diary-note .note { font-family: var(--ui) }
+.diary-add { display: grid; gap: 8px; justify-items: start; margin-top: 10px }
+.diary-cost { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 12px; align-items: baseline; margin: 0; padding: 6px 0; border-bottom: 1px solid var(--line) }
+.diary-cost + .btn-quiet, .diary-h + .btn-quiet { margin-top: 10px }
+.link-btn { background: none; border: 0; padding: 0; color: var(--lupine); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; text-align: left }
+
+/* weather */
+.meteo-head { display: flex; gap: 12px; align-items: baseline; justify-content: space-between; flex-wrap: wrap }
+.meteo-head .panel-title { margin: 0 }
+.meteo-head select { width: auto; max-width: 100%; padding: 6px 10px; font-size: 15px }
+.meteo-list { display: grid; border-top: 1px solid var(--line); margin-top: 8px }
+.meteo-row { display: grid; grid-template-columns: minmax(0, 1.3fr) auto minmax(0, 1.4fr); gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line) }
+.meteo-row > div:first-child, .meteo-x { display: grid }
+.meteo-x { font-size: 14px }
+.meteo-t { display: flex; gap: 6px; align-items: baseline }
+.meteo-t b { font: 800 30px/1 var(--display); font-stretch: 70% }
+.meteo-t span { color: var(--mute) }
+.meteo-warn { background: light-dark(#FBEBC8, #3A3017); border-left: 4px solid var(--sulphur); padding: 8px 12px; font-weight: 600; margin: 10px 0 }
+@media (max-width: 520px) { .meteo-row { grid-template-columns: minmax(0, 1fr) auto } .meteo-x { grid-column: 1 / -1 } }
+
+/* receipts */
+.receipt { flex: none; width: 46px; height: 46px; padding: 0; border: 1px solid var(--line); border-radius: 4px; overflow: hidden; cursor: zoom-in; background: var(--bg) }
+.receipt img, .receipts img { width: 100%; height: 100%; object-fit: cover; display: block }
+.receipts { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end }
+.receipts figure { margin: 0; width: 110px; display: grid; gap: 6px }
+.receipts img { aspect-ratio: 3 / 4; border-radius: 4px }
+.receipts .btn-quiet { min-height: 36px; padding: 0 8px; font-size: 13px }
+.fld-set { border: 0; padding: 0; margin: 0 }
+.fld-set legend { font-size: 14px; color: var(--mute); font-weight: 600; padding: 0; margin-bottom: 6px }
 
 /* gallery */
 .gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 16px }

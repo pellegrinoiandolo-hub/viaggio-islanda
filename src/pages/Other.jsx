@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useTrip, photoUrl } from '../lib/store.jsx'
 import { INFO } from '../lib/schema.js'
@@ -8,7 +8,7 @@ import { NAV } from '../App.jsx'
 
 export function Photos() {
   const t = useTrip(), [lb, setLb] = useState(null), [q, setQ] = useState('')
-  const list = t.photos.filter((p) => !q || JSON.stringify(p).toLowerCase().includes(q.toLowerCase()))
+  const list = t.photos.filter((p) => p.col !== 'costs' && (!q || JSON.stringify(p).toLowerCase().includes(q.toLowerCase())))
   return <section className="page">
     <header className="page-head"><div><h1>Foto</h1><p className="lede">Le foto del gruppo, dalle più recenti. Quelle aggiunte da un luogo, un giorno o un'escursione diventano anche la copertina della scheda.</p></div>
       <PhotoButton className="btn" label="Carica foto" /></header>
@@ -34,9 +34,31 @@ export function Settings() {
       <p className="note">Serve per i voti, le spese e le foto. Per aggiungere qualcuno, scrivi il nome tra i partecipanti qui sotto.</p></div>
     <div className="panel"><h2 className="panel-title">Il viaggio</h2>
       <div className="form">{INFO.map((f) => <Field key={f[0]} f={f} value={t.info[f[0]]} members={t.members} onSave={(k, v) => t.put('trip', 'info', { [k]: v })} />)}</div></div>
+    <Install />
     <div className="panel"><h2 className="panel-title">Accesso</h2><p>Per entrare servono il link del sito e il codice di gruppo. Su questo dispositivo sei già dentro.</p>
+      {t.pending > 0 && <p className="note">{t.pending === 1 ? 'C\'è 1 modifica' : 'Ci sono ' + t.pending + ' modifiche'} non ancora inviate: per uscire serve la rete.</p>}
       <Confirm className="btn-quiet" label="Esci da questo dispositivo" onYes={t.lock} /></div>
   </section>
+}
+
+/* "Add to Home screen": a button where the browser offers it (Android, desktop Chrome), instructions on iPhone. */
+function Install() {
+  const [ev, setEv] = useState(() => window.__installEvent || null), [done, setDone] = useState(() => matchMedia('(display-mode: standalone)').matches || navigator.standalone)
+  useEffect(() => {
+    const on = (e) => { e.preventDefault(); window.__installEvent = e; setEv(e) }, ok = () => setDone(true)
+    addEventListener('beforeinstallprompt', on); addEventListener('appinstalled', ok)
+    return () => { removeEventListener('beforeinstallprompt', on); removeEventListener('appinstalled', ok) }
+  }, [])
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+  return <div className="panel"><h2 className="panel-title">App sul telefono</h2>
+    {done ? <p>Stai già usando l'app installata.</p> : <>
+      <p>Con l'icona nella schermata Home il sito si apre come un'app e funziona anche senza rete: piano, guida, contatti e foto già viste restano consultabili, e le modifiche partono appena torna il segnale.</p>
+      {ev ? <button className="btn" onClick={async () => { ev.prompt(); const r = await ev.userChoice; if (r.outcome === 'accepted') setDone(true); window.__installEvent = null; setEv(null) }}>Installa l'app</button>
+        : ios ? <p className="note">Su iPhone: apri il sito in Safari, tocca il pulsante Condividi e poi "Aggiungi alla schermata Home".</p>
+        : <p className="note">Dal menu del browser scegli "Installa app" o "Aggiungi alla schermata Home".</p>}
+    </>}
+    <p className="note">Prima di partire aprite una volta tutte le pagine e la mappa con il wifi: le immagini e la mappa viste restano sul telefono.</p>
+  </div>
 }
 
 export function More() {

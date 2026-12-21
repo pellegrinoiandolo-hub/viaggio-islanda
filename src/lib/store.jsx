@@ -8,6 +8,11 @@ export const sb = createClient(URL, KEY, { auth: { persistSession: false } })
 export const photoUrl = (path) => sb.storage.from('photos').getPublicUrl(path).data.publicUrl
 
 const LS = { get: (k) => { try { return localStorage.getItem(k) } catch { return null } }, set: (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v) } catch {} } }
+/* Offline: the last state is kept on the device, and changes made without network wait in an outbox. */
+const cached = () => { try { return JSON.parse(LS.get('isl-state')) } catch { return null } }
+const outbox = { get: () => { try { return JSON.parse(LS.get('isl-out') || '[]') } catch { return [] } }, set: (q) => LS.set('isl-out', q.length ? JSON.stringify(q) : null) }
+const isNet = (e) => !navigator.onLine || (!e?.code && /failed to fetch|networkerror|network request failed|load failed/i.test(e?.message || '')) // database errors carry a code
+
 export const keyFor = (code) => sha256('islanda2027|' + code.trim().toLowerCase())
 
 const Ctx = createContext(null)
@@ -16,10 +21,15 @@ export const useTrip = () => useContext(Ctx)
 export function TripProvider({ children }) {
   const [k, setK] = useState(() => LS.get('isl-k'))
   const [me, setMeState] = useState(() => LS.get('isl-me') || '')
-  const [items, setItems] = useState([])
-  const [votes, setVotes] = useState([])
-  const [photos, setPhotos] = useState([])
-  const [status, setStatus] = useState(k ? 'loading' : 'locked')
+  const [c0] = useState(() => (k ? cached() : null))
+  const [items, setItems] = useState(c0?.items || [])
+  const [votes, setVotes] = useState(c0?.votes || [])
+  const [photos, setPhotos] = useState(c0?.photos || [])
+  const [status, setStatus] = useState(k ? (c0 ? 'ready' : 'loading') : 'locked')
+  const [offline, setOffline] = useState(false)
+  const [pending, setPending] = useState(() => outbox.get().length)
+  const [syncedAt, setSyncedAt] = useState(() => +LS.get('isl-sync') || 0)
+  const flushing = useRef(null)
   const [join, setJoin] = useState(() => LS.get('isl-join') || '')
   const [toast, setToast] = useState('')
   const chan = useRef(null)
@@ -27,12 +37,36 @@ export function TripProvider({ children }) {
 
   const say = useCallback((t) => { setToast(t); clearTimeout(tt.current); tt.current = setTimeout(() => setToast(''), 2600) }, [])
 
+  const ping = () => chan.current?.send({ type: 'broadcast', event: 'changed', payload: {} })
+
+  // Sends the changes made offline, in order. Returns false if the network is still missing.
+  const flush = useCallback((key) => flushing.current ||= (async () => {
+    let q = outbox.get(), sent = 0
+    while (q.length) {
+      const [fn, args] = q[0]
+      const { error } = await sb.rpc(fn, { k: key, ...args })
+      if (error && isNet(error)) { setPending(q.length); return false }
+      if (error) say('Una modifica fatta senza rete non è stata salvata: ' + error.message)
+      q = outbox.get().slice(1); outbox.set(q); sent++
+    }
+    setPending(0); if (sent) { ping(); say('Modifiche fatte senza rete inviate') }
+    return true
+  })().finally(() => { flushing.current = null }), [say])
+
   const load = useCallback(async (key = k) => {
     if (!key) return
+    if (outbox.get().length && !(await flush(key))) { setOffline(true); return } // never overwrite changes still waiting to be sent
     const { data, error } = await sb.rpc('get_state', { k: key })
-    if (error) { if (/codice/.test(error.message)) { LS.set('isl-k', null); setK(null); setStatus('locked') } else setStatus('error'); return }
-    setItems(data.items); setVotes(data.votes); setPhotos(data.photos); setStatus('ready')
-  }, [k])
+    if (error) {
+      if (/codice/.test(error.message)) { LS.set('isl-k', null); setK(null); setStatus('locked'); return }
+      if (cached()) { setOffline(true); setStatus('ready') } else setStatus('error')
+      return
+    }
+    setItems(data.items); setVotes(data.votes); setPhotos(data.photos); setStatus('ready'); setOffline(false)
+    const now = Date.now(); setSyncedAt(now); LS.set('isl-sync', String(now))
+  }, [k, flush])
+
+  useEffect(() => { if (status === 'ready' && k) LS.set('isl-state', JSON.stringify({ items, votes, photos })) }, [items, votes, photos, status, k])
 
   useEffect(() => {
     if (!k) return
@@ -44,14 +78,22 @@ export function TripProvider({ children }) {
       chan.current = c
     })
     const onFocus = () => document.visibilityState === 'visible' && load(k)
-    document.addEventListener('visibilitychange', onFocus)
+    const onOnline = () => load(k), onOffline = () => setOffline(true)
+    document.addEventListener('visibilitychange', onFocus); addEventListener('online', onOnline); addEventListener('offline', onOffline)
     const iv = setInterval(() => document.visibilityState === 'visible' && load(k), 30000)
-    return () => { alive = false; document.removeEventListener('visibilitychange', onFocus); clearInterval(iv); chan.current && sb.removeChannel(chan.current); chan.current = null }
+    return () => { alive = false; document.removeEventListener('visibilitychange', onFocus); removeEventListener('online', onOnline); removeEventListener('offline', onOffline); clearInterval(iv); chan.current && sb.removeChannel(chan.current); chan.current = null }
   }, [k, load])
 
-  const ping = () => chan.current?.send({ type: 'broadcast', event: 'changed', payload: {} })
+  const queue = (fn, args) => {
+    const q = [...outbox.get(), [fn, args]]; outbox.set(q); setPending(q.length)
+    if (navigator.onLine) flush(k).then((ok) => (ok ? load() : setOffline(true)))
+    else { setOffline(true); say('Salvato sul telefono: lo invio appena torna la rete') }
+    return true
+  }
   const call = async (fn, args, ok) => {
+    if (!navigator.onLine || outbox.get().length) return queue(fn, args) // keep the order of changes
     const { data, error } = await sb.rpc(fn, { k, ...args })
+    if (error && isNet(error)) return queue(fn, args)
     if (error) { say('Non salvato: ' + error.message); load(); return null }
     if (ok) say(ok); ping(); return data ?? true
   }
@@ -66,7 +108,10 @@ export function TripProvider({ children }) {
       if (name) { LS.set('isl-me', name); setMeState(name); LS.set('isl-join', name); setJoin(name) }
       return true
     },
-    lock() { LS.set('isl-k', null); setK(null); setStatus('locked') },
+    async lock() {
+      if (outbox.get().length && !(await flush(k))) { say('Ci sono modifiche non ancora inviate: esci quando torna la rete'); return }
+      for (const x of ['isl-k', 'isl-state', 'isl-out', 'isl-sync']) LS.set(x, null); setK(null); setItems([]); setVotes([]); setPhotos([]); setPending(0); setStatus('locked')
+    },
     setMe(n) { LS.set('isl-me', n); setMeState(n) },
     async put(col, id, patch, o) {
       setItems((xs) => { const i = xs.findIndex((x) => x.col === col && x.id === id); const n = [...xs]
@@ -92,6 +137,7 @@ export function TripProvider({ children }) {
       return call('set_vote', { p_col: col, p_item: item, p_member: me, p_on: on })
     },
     async upload(files, target = {}) {
+      if (!navigator.onLine) { say('Per caricare le foto serve la rete'); return }
       const folder = await sha256('folder|' + k)
       let n = 0
       for (const f of files) {
@@ -105,12 +151,15 @@ export function TripProvider({ children }) {
     },
     async caption(id, cap) { setPhotos((ps) => ps.map((p) => p.id === id ? { ...p, cap } : p)); return call('set_photo_cap', { p_id: id, p_cap: cap }, 'Salvato') },
     async delPhoto(id) {
-      const path = await call('del_photo', { p_id: id })
-      if (path) await sb.storage.from('photos').remove([path])
+      if (!navigator.onLine || outbox.get().length) { say('Per eliminare una foto serve la rete, e prima vanno inviate le modifiche in attesa'); return }
+      const { data: path, error } = await sb.rpc('del_photo', { k, p_id: id })
+      if (error) { say('Foto non eliminata: ' + error.message); return }
+      ping()
+      if (typeof path === 'string') await sb.storage.from('photos').remove([path])
       setPhotos((ps) => ps.filter((p) => p.id !== id)); say('Foto eliminata')
     },
     reload: () => load(),
-  }), [k, me, items, votes, load, say])
+  }), [k, me, items, votes, load, say, flush])
 
   const byCol = useMemo(() => {
     const m = {}
@@ -130,5 +179,5 @@ export function TripProvider({ children }) {
     LS.set('isl-join', null); setJoin('')
   }, [status, join]) // eslint-disable-line
 
-  return <Ctx.Provider value={{ status, k, me, byCol, info, members, rate, votes, photos, toast, say, ...api }}>{children}</Ctx.Provider>
+  return <Ctx.Provider value={{ status, offline, pending, syncedAt, k, me, byCol, info, members, rate, votes, photos, toast, say, ...api }}>{children}</Ctx.Provider>
 }

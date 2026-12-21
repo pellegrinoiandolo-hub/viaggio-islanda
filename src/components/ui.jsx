@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTrip, photoUrl } from '../lib/store.jsx'
-import { imgSrc, safeUrl } from '../lib/util.js'
+import { imgSrc, lines, safeUrl } from '../lib/util.js'
 import { scene } from '../lib/scene.js'
 
 export function Linkify({ text }) {
@@ -64,6 +64,13 @@ export function Field({ f, value, onSave, members }) {
   const [v, setV] = useState(value ?? '')
   useEffect(() => setV(value ?? ''), [value])
   const commit = (nv) => { const out = t === 'num' ? (nv === '' ? null : +nv) : nv; if (out !== (value ?? (t === 'num' ? null : ''))) onSave(k, out) }
+  if (t === 'memset') {
+    const on = lines(value)
+    const flip = (m) => { const n = on.includes(m) ? on.filter((x) => x !== m) : [...on, m]; onSave(k, members.filter((x) => n.includes(x)).join('\n')) }
+    return <fieldset className="fld fld-w fld-set"><legend>{label}</legend><div className="who">
+      {members.map((m) => <button type="button" key={m} className={'pill' + (on.includes(m) ? ' on' : '')} aria-pressed={on.includes(m)} onClick={() => flip(m)}>{m}</button>)}
+    </div></fieldset>
+  }
   if (t === 'chk') return <label className="fld fld-chk"><input type="checkbox" checked={!!value} onChange={(e) => onSave(k, e.target.checked)} /><span>{label}</span></label>
   let input
   if (t === 'area') input = <textarea rows={5} value={v} onChange={(e) => setV(e.target.value)} onBlur={() => commit(v)} />

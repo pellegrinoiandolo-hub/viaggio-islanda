@@ -37,8 +37,8 @@ export const COLS = {
   },
   costs: {
     path: 'spese', title: 'Spese', add: 'Aggiungi spesa', rows: true, who: 'payer', sorts: [['o', 'Ordine'], ['cat', 'Per categoria'], ['date', 'Per data']],
-    intro: 'Chi ha pagato cosa, in euro o in corone. I conti si fanno da soli, divisi in parti uguali.',
-    f: [['desc', 'Descrizione', 'text', 'w'], ['amount', 'Importo', 'num'], ['cur', 'Valuta', 'sel', ['EUR', 'ISK']], ['payer', 'Pagato da', 'mem'],
+    intro: 'Chi ha pagato cosa, in euro o in corone. I conti si fanno da soli: in parti uguali tra tutti, oppure solo tra chi spunti.',
+    f: [['desc', 'Descrizione', 'text', 'w'], ['amount', 'Importo', 'num'], ['cur', 'Valuta', 'sel', ['EUR', 'ISK']], ['payer', 'Pagato da', 'mem'], ['split', 'Diviso tra (nessuno spuntato = tutti)', 'memset'],
       ['cat', 'Categoria', 'sel', ['Voli', 'Auto', 'Carburante', 'Parcheggi', 'Alloggi', 'Escursioni', 'Terme', 'Cibo', 'Altro']], ['date', 'Data', 'date']],
   },
   pack: {
@@ -55,6 +55,10 @@ export const COLS = {
     path: 'contatti', title: 'Contatti', add: 'Aggiungi contatto',
     intro: 'Numeri e indirizzi da avere sotto mano.',
     f: [['name', 'Nome', 'text'], ['role', 'Cos\'è', 'text'], ['phone', 'Telefono', 'text'], ['email', 'Email', 'text'], ['addr', 'Indirizzo', 'text', 'w'], ['notes', 'Note', 'area']],
+  },
+  diary: {
+    title: 'Nota del diario',
+    f: [['text', 'Nota', 'area'], ['by', 'Scritta da', 'mem']],
   },
   ideas: {
     path: 'idee', title: 'Idee', add: 'Aggiungi idea', votes: true, sorts: [['o', 'Ordine scelto'], ['v', 'Più votate']],

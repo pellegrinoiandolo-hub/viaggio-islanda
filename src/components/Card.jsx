@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useTrip } from '../lib/store.jsx'
+import { photoUrl, useTrip } from '../lib/store.jsx'
 import { COLS } from '../lib/schema.js'
 import { Chip, Confirm, Cover, Ext, Field, Lightbox, Linkify, PhotoButton, Sheet } from './ui.jsx'
 import { dayNum, eur, fdate, gq, imgSrc, isk, lines, routeLink } from '../lib/util.js'
@@ -57,8 +57,10 @@ function Body({ col, d, i, members, rate }) {
     case 'tasks': return <div className="row-main"><b>{d.text || 'Senza titolo'}</b>{d.notes && <span className="note"><Linkify text={d.notes} /></span>}
       <div className="chips"><Chip k="Chi" v={d.who} /><Chip k="Entro" v={fdate(d.due)} /><Chip k="Costo" v={d.cost ? eur(d.cost) : ''} /><Ext href={d.link}>Link</Ext></div></div>
     case 'pack': return <div className="row-main"><span>{d.item || 'Oggetto'}</span>{d.who && d.who !== 'Tutti' && <span className="note">{d.who}</span>}</div>
-    case 'costs': return <div className="row-cost"><div><b>{d.desc || 'Spesa'}</b><span className="note">{[d.payer || '?', d.cat || 'Altro', fdate(d.date)].filter(Boolean).join(', ')}</span></div>
-      <div className="amt">{d.cur === 'ISK' ? isk(d.amount) : eur(d.amount)}{d.cur === 'ISK' && <small>circa {eur((+d.amount || 0) / rate)}</small>}</div></div>
+    case 'costs': { const sp = lines(d.split).filter((x) => members.includes(x))
+      return <div className="row-cost"><div><b>{d.desc || 'Spesa'}</b><span className="note">{[d.payer || '?', d.cat || 'Altro', fdate(d.date)].filter(Boolean).join(', ')}</span>
+      {sp.length > 0 && sp.length < members.length && <span className="note">Divisa tra {sp.join(', ')}</span>}</div>
+      <div className="amt">{d.cur === 'ISK' ? isk(d.amount) : eur(d.amount)}{d.cur === 'ISK' && <small>circa {eur((+d.amount || 0) / rate)}</small>}</div></div> }
     case 'guide': return <><h3 className="title">{d.title || 'Senza titolo'}</h3><Lines t={d.body} /></>
     case 'contacts': { const tel = String(d.phone || '').replace(/[^\d+]/g, '')
       return <><p className="kicker">{d.role}</p><h3 className="title">{d.name || 'Contatto'}</h3>
@@ -84,7 +86,10 @@ export default function Card({ col, d, i, highlight }) {
 
   if (s.rows) return <div id={d.id} className={'row' + (dim ? ' dim' : '') + (highlight ? ' hit' : '')}>
     {'done' in Object.fromEntries(s.f.map((x) => [x[0], 1])) && <input type="checkbox" className="tick" checked={!!d.done} aria-label="Fatto" onChange={(e) => t.put(col, d.id, { done: e.target.checked })} />}
-    <Body col={col} d={d} i={i} members={t.members} rate={t.rate} />{tools}{edit && <Editor col={col} d={d} onClose={() => setEdit(false)} />}
+    <Body col={col} d={d} i={i} members={t.members} rate={t.rate} />
+    {col === 'costs' && ph.length > 0 && <button className="receipt" onClick={() => setLb(0)} aria-label={'Scontrino di ' + (d.desc || 'questa spesa')}><img src={photoUrl(ph[0].path)} alt="" loading="lazy" /></button>}
+    {tools}{edit && <Editor col={col} d={d} onClose={() => setEdit(false)} />}
+    {lb != null && <Lightbox list={ph} index={lb} onClose={() => setLb(null)} />}
   </div>
 
   return <article id={d.id} className={'card' + (dim ? ' dim' : '') + (highlight ? ' hit' : '') + (col === 'days' ? ' card-day' : '')}>
@@ -103,6 +108,10 @@ export function Editor({ col, d, onClose }) {
   return <Sheet title={'Modifica: ' + (d.name || d.title || d.text || d.item || d.desc || s.title)} onClose={onClose}
     actions={<><button className="btn-quiet" onClick={() => t.move(col, d.id, -1)}>Sposta prima</button><button className="btn-quiet" onClick={() => t.move(col, d.id, 1)}>Sposta dopo</button>
       <Confirm label="Elimina" onYes={() => { t.del(col, d.id); onClose() }} /></>}>
-    <div className="form">{s.f.map((f) => <Field key={f[0]} f={f} value={d[f[0]]} members={t.members} onSave={(k, v) => t.put(col, d.id, { [k]: v })} />)}</div>
+    <div className="form">{s.f.map((f) => <Field key={f[0]} f={f} value={d[f[0]]} members={t.members} onSave={(k, v) => t.put(col, d.id, { [k]: v })} />)}
+      {col === 'costs' && <div className="fld fld-w"><span>Scontrino</span><div className="receipts">
+        {t.photos.filter((p) => p.col === 'costs' && p.item === d.id).map((p) => <figure key={p.id}><img src={photoUrl(p.path)} alt="Scontrino" /><Confirm label="Togli" onYes={() => t.delPhoto(p.id)} /></figure>)}
+        <PhotoButton target={{ col, item: d.id, label: 'Scontrino: ' + (d.desc || 'spesa') }} label="Fotografa lo scontrino" />
+      </div></div>}</div>
   </Sheet>
 }

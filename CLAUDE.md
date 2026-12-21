@@ -18,11 +18,25 @@ Serve sia per pianificare (computer) sia come guida in viaggio (telefono).
 
 ## Dati
 - `public.items(col, id, data jsonb, o)`: tutte le liste. `col` è una di
-  `days, places, hikes, stays, tasks, costs, pack, guide, contacts, ideas`, più `trip/info` per i dati generali.
+  `days, places, hikes, stays, tasks, costs, pack, guide, contacts, ideas, diary`, più `trip/info` per i dati generali.
+  `diary` sono le note del Diario (`day` = id del giorno). Nelle spese `split` è l'elenco di chi divide (vuoto = tutti).
 - `public.votes(col, item, member)`, `public.photos(id, path, col, item, label, by, cap, day)`.
 - Le foto degli utenti sono nel bucket pubblico `photos/<folder>/…`; le foto dei luoghi (Wikimedia Commons) sono in `public/img/`.
 - I campi di ogni lista sono definiti in `src/lib/schema.js`: aggiungere un campo lì basta per poterlo modificare.
+- Le foto con `col = 'costs'` sono scontrini: non compaiono nella galleria. Nel Diario un giorno mostra le sue foto e quelle caricate in quella data (`photos.day`).
 - Sincronizzazione: dopo ogni scrittura il client manda un broadcast Realtime sul canale `trip-<hash>`; gli altri ricaricano.
+
+## App e funzionamento senza rete
+- PWA: `public/manifest.webmanifest`, icone in `public/icons/`, service worker in `src/sw.js`
+  (il plugin in `vite.config.js` lo scrive come `/sw.js` con l'elenco dei file da tenere offline; esiste solo nella build).
+- Lo store tiene l'ultimo stato in `localStorage` (`isl-state`); le modifiche fatte senza rete vanno in `isl-out` e partono al ritorno della rete.
+- I caratteri sono inclusi nel sito (`@fontsource-variable`), non da Google Fonts.
+
+## Servizi esterni (senza chiavi)
+- Mappa: Leaflet + tessere OpenStreetMap (attribuzione obbligatoria, niente download in blocco). Percorso stradale da
+  `router.project-osrm.org`, salvato in `localStorage` (`isl-route`). Sotto le tessere c'è la costa da `src/lib/coast.js`, visibile offline.
+- Meteo: Open-Meteo (`api.open-meteo.com`), salvato in `isl-meteo`.
+- Excel: `write-excel-file`, caricato solo quando si esporta.
 
 ## Design
 - Colori: basalto #1E2326, ghiaccio #E9F1F2, lupino #5B4BA6 (accento), muschio #6E8B3D, zolfo #E3B23C, mare #20546B.

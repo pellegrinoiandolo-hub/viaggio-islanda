@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useTrip, photoUrl } from '../lib/store.jsx'
 import TripMap from '../components/Map.jsx'
+import Weather from '../components/Weather.jsx'
 import { DayBody, dayCover, photosFor } from '../components/Card.jsx'
 import { Cover, Lightbox } from '../components/ui.jsx'
 import { eur, fdate, today } from '../lib/util.js'
@@ -23,6 +24,7 @@ export default function Home() {
   const T = t.byCol.tasks || [], done = T.filter((x) => x.done).length
   const st = (t.byCol.stays || []).filter((s) => s.status === 'Prenotato'), bn = st.reduce((a, s) => a + (+s.nights || 0), 0)
   const nights = t.info.start && t.info.end ? Math.round((new Date(t.info.end + 'T12:00') - new Date(t.info.start + 'T12:00')) / 864e5) : 0
+  const shown = t.photos.filter((p) => p.col !== 'costs') // receipts stay with their costs
   const P = t.byCol.pack || [], pd = P.filter((x) => x.done).length
   const [cv, setCv] = useState({ k: 'isk', v: '1000' }) // the field being typed in keeps its text; the other is computed
   const iskv = cv.k === 'isk' ? cv.v : cv.v === '' ? '' : String(Math.round(cv.v * t.rate))
@@ -44,7 +46,8 @@ export default function Home() {
       <div className="home-main">
         {d && <div className="panel today"><DayBody d={d} i={i} />
           {inTrip && days[i + 1] && <p className="note">Domani: {days[i + 1].title}{days[i + 1].base ? ', notte a ' + days[i + 1].base : ''}</p>}
-          <p className="links"><Link to="/itinerario">Tutto l'itinerario</Link></p></div>}
+          <p className="links"><Link to="/itinerario">Tutto l'itinerario</Link>{inTrip && <Link to={'/diario#g-' + d.id}>Diario di oggi</Link>}</p></div>}
+        <Weather days={days} places={places} start={i} />
         <div className="figures">
           <div className="figure"><b>{done} di {T.length}</b><span>prenotazioni fatte</span><div className="bar"><i style={{ width: (T.length ? done / T.length * 100 : 0) + '%' }} /></div></div>
           <div className="figure"><b>{bn} di {nights || '?'}</b><span>notti prenotate</span><div className="bar"><i style={{ width: (nights ? Math.min(100, bn / nights * 100) : 0) + '%' }} /></div></div>
@@ -59,7 +62,7 @@ export default function Home() {
           <div className="conv"><label className="fld"><span>Corone</span><input type="number" inputMode="decimal" value={iskv} onChange={(e) => setCv({ k: 'isk', v: e.target.value })} /></label>
             <label className="fld"><span>Euro</span><input type="number" inputMode="decimal" value={eurv} onChange={(e) => setCv({ k: 'eur', v: e.target.value })} /></label></div>
           <p className="note">1 € = {t.rate} ISK. Il cambio si aggiorna in <Link to="/impostazioni">Impostazioni</Link>.</p></div>
-        {t.photos.length > 0 && <div className="panel"><h2 className="panel-title">Ultime foto</h2><div className="strip">{t.photos.slice(0, 6).map((p) => <Link key={p.id} to="/foto"><img src={photoUrl(p.path)} alt={p.cap || p.label || 'Foto'} loading="lazy" /></Link>)}</div></div>}
+        {shown.length > 0 && <div className="panel"><h2 className="panel-title">Ultime foto</h2><div className="strip">{shown.slice(0, 6).map((p) => <Link key={p.id} to="/foto"><img src={photoUrl(p.path)} alt={p.cap || p.label || 'Foto'} loading="lazy" /></Link>)}</div></div>}
         <div className="panel"><h2 className="panel-title">Il viaggio</h2>
           {t.info.flyOut && <p><b>Andata:</b> {t.info.flyOut}</p>}{t.info.flyBack && <p><b>Ritorno:</b> {t.info.flyBack}</p>}{t.info.car && <p><b>Auto:</b> {t.info.car}</p>}
           <p><b>Chi viene:</b> {t.members.join(', ') || '—'}</p>{t.info.budget ? <p><b>Budget:</b> {eur(t.info.budget)} a testa</p> : null}
