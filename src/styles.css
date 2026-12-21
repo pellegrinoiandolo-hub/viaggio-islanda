@@ -316,3 +316,35 @@ details.more p { font-family: var(--text); margin: 8px 0 }
 .chk-inline { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; min-height: 44px }
 .chk-inline input { width: 20px; height: 20px }
 .map-filters select { flex: 1 1 240px; max-width: min(100%, 420px); min-width: 0 }
+.sun { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 10px 0; font: 15px/1.4 var(--ui); color: var(--mute) }
+.sun b { color: var(--ink, inherit) }
+
+/* Aurora */
+.aur { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px }
+.aur-night { border: 1px solid var(--line); border-left: 4px solid var(--mute); border-radius: var(--r); padding: 12px 14px }
+.aur-night.yes { border-left-color: #6E8B3D }
+.aur-night.maybe { border-left-color: #E3B23C }
+.aur-night.no { border-left-color: #8A969B }
+.aur-night p { margin: 4px 0 }
+.aur-v { font: 800 20px/1.2 var(--ui); font-stretch: 85% }
+.aur-hrs { display: flex; gap: 3px; margin-top: 8px }
+.aur-hrs span { display: grid; justify-items: center; gap: 2px; flex: 1 }
+.aur-hrs i { display: block; width: 100%; height: 18px; border-radius: 3px; background: #56636A }
+.aur-hrs small { font-size: 11px; color: var(--mute) }
+.aur-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 16px 0 }
+@media (max-width: 800px) { .aur-grid { grid-template-columns: 1fr } }
+.aur-oval { width: 100%; max-width: 520px; border-radius: var(--r); display: block; background: #000 }
+.aur-h { margin: 16px 0 4px; font-size: 16px }
+.table-wrap { overflow-x: auto }
+.aur-t { width: 100%; border-collapse: collapse; font: 15px/1.4 var(--ui) }
+.aur-t th, .aur-t td { text-align: left; padding: 8px 10px 8px 0; border-bottom: 1px solid var(--line); vertical-align: top; white-space: nowrap }
+.aur-t td:last-child { white-space: normal; min-width: 200px }
+.aur-t small { display: block; color: var(--mute) }
+@media (max-width: 600px) {
+  .aur-t thead { display: none }
+  .aur-t tr { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px 10px; padding: 10px 0; border-bottom: 1px solid var(--line) }
+  .aur-t td { border: 0; padding: 0; white-space: normal }
+  .aur-t td:first-child, .aur-t td:last-child { grid-column: 1 / -1; min-width: 0 }
+  .aur-t td:last-child { color: var(--mute); font-size: 14px }
+  .aur-t td[data-l]::before { content: attr(data-l); display: block; font-size: 12.5px; color: var(--mute) }
+}

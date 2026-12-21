@@ -3,6 +3,7 @@ import { photoUrl, useTrip } from '../lib/store.jsx'
 import { COLS } from '../lib/schema.js'
 import { Chip, Confirm, Cover, Ext, Field, Lightbox, Linkify, PhotoButton, Sheet } from './ui.jsx'
 import { Link } from 'react-router-dom'
+import { daylight, dayPoint, hm } from '../lib/sun.js'
 import { dayNum, eur, fdate, gq, imgSrc, isk, lines, routeLink, variantStops } from '../lib/util.js'
 
 export function photosFor(col, d, i, photos, places = []) {
@@ -23,11 +24,14 @@ const Paras = ({ t, cls }) => lines(t).map((s, i) => <p key={i} className={cls}>
 const More = ({ t, label = 'Approfondisci' }) => lines(t).length > 0 && <details className="more"><summary>{label}</summary><Paras t={t} /></details>
 
 export function DayBody({ d, i }) {
-  const r = routeLink(d.route)
+  const t = useTrip(), r = routeLink(d.route)
+  const pt = dayPoint(t.byCol.places || [], i + 1), l = daylight(d.date, pt.lat, pt.lon)
   return <>
     <p className="kicker">Giorno {i + 1}{d.date && ', ' + fdate(d.date, { weekday: 'long', day: 'numeric', month: 'long' })}</p>
     <h3 className="title">{d.title || 'Senza titolo'}</h3>
     <div className="chips"><Chip k="Notte" v={d.base} /><Chip k="Guida" v={d.drive} /></div>
+    {l && <p className="sun"><span>Alba <b>{hm(l.rise)}</b></span><span>Tramonto <b>{hm(l.set)}</b></span><span><b>{Math.floor(l.hours)} h {String(Math.round(l.hours % 1 * 60)).padStart(2, '0')}</b> di luce</span>
+      <Link to="/aurora">{l.dark ? 'Buio dalle ' + hm(l.dark[0]) + ' alle ' + hm(l.dark[1]) : 'Niente buio, cielo chiaro tutta notte'}</Link></p>}
     <Lines t={d.stops} as="ol" />
     <Paras t={d.notes} cls="note" />
     <div className="links">{r && <a href={r} target="_blank" rel="noopener noreferrer">Percorso su Google Maps</a>}{d.base && <a href={gq(d.base + ', Iceland')} target="_blank" rel="noopener noreferrer">Dove si dorme</a>}</div>
