@@ -31,7 +31,7 @@ export function Settings() {
     <header className="page-head"><div><h1>Impostazioni</h1><p className="lede">I dati del viaggio valgono per tutti. "Chi sei" resta solo su questo dispositivo.</p></div></header>
     <div className="panel"><h2 className="panel-title">Chi sei</h2>
       <div className="who">{t.members.map((m) => <button key={m} className={'pill' + (t.me === m ? ' on' : '')} aria-pressed={t.me === m} onClick={() => t.setMe(m)}>{m}</button>)}</div>
-      <p className="note">Serve per i voti, le spese e le foto. Per aggiungere qualcuno, scrivi il nome tra i partecipanti qui sotto.</p></div>
+      <p className="note">Serve per i voti, le spese e le foto. Chi entra scrivendo il proprio nome prende il posto di un "Amico" ancora libero; si può anche scrivere a mano tra i partecipanti qui sotto.</p></div>
     <div className="panel"><h2 className="panel-title">Il viaggio</h2>
       <div className="form">{INFO.map((f) => <Field key={f[0]} f={f} value={t.info[f[0]]} members={t.members} onSave={(k, v) => t.put('trip', 'info', { [k]: v })} />)}</div></div>
     <Install />

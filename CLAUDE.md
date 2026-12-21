@@ -24,6 +24,8 @@ Serve sia per pianificare (computer) sia come guida in viaggio (telefono).
 - Le foto degli utenti sono nel bucket pubblico `photos/<folder>/…`; le foto dei luoghi (Wikimedia Commons) sono in `public/img/`.
 - I campi di ogni lista sono definiti in `src/lib/schema.js`: aggiungere un campo lì basta per poterlo modificare.
 - Le foto con `col = 'costs'` sono scontrini: non compaiono nella galleria. Nel Diario un giorno mostra le sue foto e quelle caricate in quella data (`photos.day`).
+- Il nome scritto all'ingresso passa da `join_member(k, nome)`: prende il posto del primo segnaposto `Amico N` (con voti, spese e
+  compiti assegnati a quel segnaposto), riconosce un nome già presente senza badare alle maiuscole, altrimenti si aggiunge in coda.
 - Sincronizzazione: dopo ogni scrittura il client manda un broadcast Realtime sul canale `trip-<hash>`; gli altri ricaricano.
 
 ## App e funzionamento senza rete

@@ -171,13 +171,19 @@ export function TripProvider({ children }) {
   const members = String(info.members || '').split('\n').map((s) => s.trim()).filter(Boolean)
   const rate = +info.rate || 145
 
-  // A name typed at the gate joins the participants once (not at every load, so renaming or removing someone sticks)
+  // A name typed at the gate joins the participants once (not at every load, so renaming or removing someone sticks).
+  // The database puts it in place of the first placeholder ("Amico 2"...), or recognises a name already there.
   useEffect(() => {
-    if (status !== 'ready' || !join) return
-    const same = members.find((m) => m.toLowerCase() === join.toLowerCase())
-    if (same) api.setMe(same); else api.put('trip', 'info', { members: [...members, join].join('\n') })
-    LS.set('isl-join', null); setJoin('')
-  }, [status, join]) // eslint-disable-line
+    if (status !== 'ready' || !join || !k) return
+    let alive = true
+    sb.rpc('join_member', { k, p_name: join }).then(({ data, error }) => {
+      if (!alive || (error && isNet(error))) return // no network: try again next time
+      if (error) say('Nome non aggiunto ai partecipanti: ' + error.message)
+      else { if (data && data !== me) api.setMe(data); ping(); load() }
+      LS.set('isl-join', null); setJoin('')
+    })
+    return () => { alive = false }
+  }, [status, join, k]) // eslint-disable-line
 
   return <Ctx.Provider value={{ status, offline, pending, syncedAt, k, me, byCol, info, members, rate, votes, photos, toast, say, ...api }}>{children}</Ctx.Provider>
 }
