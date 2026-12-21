@@ -1,0 +1,108 @@
+import { useState } from 'react'
+import { useTrip } from '../lib/store.jsx'
+import { COLS } from '../lib/schema.js'
+import { Chip, Confirm, Cover, Ext, Field, Lightbox, Linkify, PhotoButton, Sheet } from './ui.jsx'
+import { dayNum, eur, fdate, gq, imgSrc, isk, lines, routeLink } from '../lib/util.js'
+
+export function photosFor(col, d, i, photos, places = []) {
+  if (col === 'days') {
+    const n = i + 1
+    return photos.filter((p) => (p.col === 'days' && p.item === d.id) || (p.col === 'places' && dayNum(places.find((x) => x.id === p.item)?.day) === n))
+  }
+  return photos.filter((p) => p.col === col && p.item === d.id)
+}
+export function dayCover(d, i, places) {
+  const pl = places.filter((p) => dayNum(p.day) === i + 1)
+  const withImg = pl.find((p) => imgSrc(p.img))
+  return { img: withImg?.img, credit: withImg?.credit, sceneKind: (pl.find((p) => p.scene) || {}).scene }
+}
+
+const Lines = ({ t, as = 'ul' }) => { const l = lines(t); if (!l.length) return null; const T = as; return <T>{l.map((s, i) => <li key={i}><Linkify text={s} /></li>)}</T> }
+const Paras = ({ t, cls }) => lines(t).map((s, i) => <p key={i} className={cls}><Linkify text={s} /></p>)
+
+export function DayBody({ d, i }) {
+  const r = routeLink(d.route)
+  return <>
+    <p className="kicker">Giorno {i + 1}{d.date && ', ' + fdate(d.date, { weekday: 'long', day: 'numeric', month: 'long' })}</p>
+    <h3 className="title">{d.title || 'Senza titolo'}</h3>
+    <div className="chips"><Chip k="Notte" v={d.base} /><Chip k="Guida" v={d.drive} /></div>
+    <Lines t={d.stops} as="ol" />
+    <Paras t={d.notes} cls="note" />
+    <div className="links">{r && <a href={r} target="_blank" rel="noopener noreferrer">Percorso su Google Maps</a>}{d.base && <a href={gq(d.base + ', Iceland')} target="_blank" rel="noopener noreferrer">Dove si dorme</a>}</div>
+  </>
+}
+
+function Body({ col, d, i, members, rate }) {
+  switch (col) {
+    case 'days': return <DayBody d={d} i={i} />
+    case 'places': return <>
+      <p className="kicker">{[d.day, d.area].filter(Boolean).join(', ')}</p><h3 className="title">{d.name || 'Senza nome'}</h3>
+      <div className="chips"><Chip k="Tempo" v={d.time} /><Chip k="Parcheggio" v={d.parking} /></div>
+      {d.desc && <p className="prose"><Linkify text={d.desc} /></p>}<Lines t={d.tips} />
+      <div className="links"><a href={d.lat && d.lon ? gq(d.lat + ',' + d.lon) : gq((d.name || '') + ', Iceland')} target="_blank" rel="noopener noreferrer">Apri in Google Maps</a><Ext href={d.link}>Sito ufficiale</Ext></div></>
+    case 'hikes': return <>
+      <p className="kicker">{[d.day, d.area].filter(Boolean).join(', ')}</p>
+      <h3 className="title">{d.name || 'Senza nome'} {d.level && <span className={'badge lv-' + d.level}>{d.level}</span>}</h3>
+      <div className="chips"><Chip k="Km" v={d.km} /><Chip k="Dislivello" v={d.gain ? d.gain + ' m' : ''} /><Chip k="Durata" v={d.hours} /><Chip k="Partenza" v={d.start} /></div>
+      {d.need && <p><b>Serve:</b> <Linkify text={d.need} /></p>}
+      {lines(d.safety).length > 0 && <div className="safety"><Paras t={d.safety} /></div>}<Paras t={d.notes} cls="prose" />
+      <div className="links"><a href={gq((d.start || d.name || '') + ', Iceland')} target="_blank" rel="noopener noreferrer">Partenza su Google Maps</a><Ext href={d.link}>Dettagli del sentiero</Ext></div></>
+    case 'stays': { const n = members.length || 4, pp = d.price && d.nights ? d.price / n / d.nights : 0
+      return <>
+        <p className="kicker">{d.area}</p>
+        <h3 className="title">{d.name || 'Senza nome'} <span className={'badge st-' + (d.status || 'Idea')}>{d.status || 'Idea'}</span></h3>
+        <div className="chips"><Chip k="Tipo" v={d.type} /><Chip k="Notti" v={d.nights} /><Chip k="Totale" v={d.price ? eur(d.price) : ''} />{pp > 0 && <Chip k="A testa per notte" v={eur(pp)} />}<Chip k="Check-in" v={d.checkin} /></div>
+        <Paras t={d.notes} cls="prose" />
+        <div className="links"><Ext href={d.link}>Apri il link</Ext>{d.addr && <a href={gq(d.addr)} target="_blank" rel="noopener noreferrer">{d.addr}</a>}</div></> }
+    case 'tasks': return <div className="row-main"><b>{d.text || 'Senza titolo'}</b>{d.notes && <span className="note"><Linkify text={d.notes} /></span>}
+      <div className="chips"><Chip k="Chi" v={d.who} /><Chip k="Entro" v={fdate(d.due)} /><Chip k="Costo" v={d.cost ? eur(d.cost) : ''} /><Ext href={d.link}>Link</Ext></div></div>
+    case 'pack': return <div className="row-main"><span>{d.item || 'Oggetto'}</span>{d.who && d.who !== 'Tutti' && <span className="note">{d.who}</span>}</div>
+    case 'costs': return <div className="row-cost"><div><b>{d.desc || 'Spesa'}</b><span className="note">{[d.payer || '?', d.cat || 'Altro', fdate(d.date)].filter(Boolean).join(', ')}</span></div>
+      <div className="amt">{d.cur === 'ISK' ? isk(d.amount) : eur(d.amount)}{d.cur === 'ISK' && <small>circa {eur((+d.amount || 0) / rate)}</small>}</div></div>
+    case 'guide': return <><h3 className="title">{d.title || 'Senza titolo'}</h3><Lines t={d.body} /></>
+    case 'contacts': { const tel = String(d.phone || '').replace(/[^\d+]/g, '')
+      return <><p className="kicker">{d.role}</p><h3 className="title">{d.name || 'Contatto'}</h3>
+        {d.phone && <p className="big-link"><a href={'tel:' + tel}>{d.phone}</a></p>}{d.email && <p className="note">{d.email}</p>}<Paras t={d.notes} cls="note" />
+        {d.addr && <div className="links"><a href={gq(d.addr)} target="_blank" rel="noopener noreferrer">{d.addr}</a></div>}</> }
+    case 'ideas': return <><p className="prose" style={{ marginTop: 0 }}><Linkify text={d.text} /></p>{d.by && <p className="note">Proposta da {d.by}</p>}</>
+    default: return null
+  }
+}
+
+export default function Card({ col, d, i, highlight }) {
+  const t = useTrip(), s = COLS[col]
+  const [edit, setEdit] = useState(false), [lb, setLb] = useState(null)
+  const places = t.byCol.places || []
+  const ph = photosFor(col, d, i, t.photos, places)
+  const vs = t.votes.filter((v) => v.col === col && v.item === d.id), mine = vs.some((v) => v.member === t.me)
+  const dc = col === 'days' ? dayCover(d, i, places) : { img: d.img, credit: d.credit, sceneKind: d.scene }
+  const dim = d.done || d.status === 'Scartato'
+  const tools = <div className="tools">
+    {s.votes && <button className={'vote' + (mine ? ' mine' : '')} onClick={() => t.vote(col, d.id)} aria-pressed={mine} aria-label={`${vs.length} voti, vota`}>▲ {vs.length}</button>}
+    <button className="btn-quiet" onClick={() => setEdit(true)}>Modifica</button>
+  </div>
+
+  if (s.rows) return <div id={d.id} className={'row' + (dim ? ' dim' : '') + (highlight ? ' hit' : '')}>
+    {'done' in Object.fromEntries(s.f.map((x) => [x[0], 1])) && <input type="checkbox" className="tick" checked={!!d.done} aria-label="Fatto" onChange={(e) => t.put(col, d.id, { done: e.target.checked })} />}
+    <Body col={col} d={d} i={i} members={t.members} rate={t.rate} />{tools}{edit && <Editor col={col} d={d} onClose={() => setEdit(false)} />}
+  </div>
+
+  return <article id={d.id} className={'card' + (dim ? ' dim' : '') + (highlight ? ' hit' : '') + (col === 'days' ? ' card-day' : '')}>
+    {s.cover && <Cover photos={ph} {...dc} seed={d.id} title={d.name || d.title} onOpen={() => setLb(0)} />}
+    <div className="card-body">{tools}<Body col={col} d={d} i={i} members={t.members} rate={t.rate} />
+      {vs.length > 0 && <p className="voters">Voti: {vs.map((v) => v.member).join(', ')}</p>}
+      {s.cover && <div className="card-foot"><PhotoButton target={{ col, item: d.id, label: d.name || d.title || '' }} /></div>}
+    </div>
+    {edit && <Editor col={col} d={d} onClose={() => setEdit(false)} />}
+    {lb != null && <Lightbox list={ph} index={lb} onClose={() => setLb(null)} />}
+  </article>
+}
+
+export function Editor({ col, d, onClose }) {
+  const t = useTrip(), s = COLS[col]
+  return <Sheet title={'Modifica: ' + (d.name || d.title || d.text || d.item || d.desc || s.title)} onClose={onClose}
+    actions={<><button className="btn-quiet" onClick={() => t.move(col, d.id, -1)}>Sposta prima</button><button className="btn-quiet" onClick={() => t.move(col, d.id, 1)}>Sposta dopo</button>
+      <Confirm label="Elimina" onYes={() => { t.del(col, d.id); onClose() }} /></>}>
+    <div className="form">{s.f.map((f) => <Field key={f[0]} f={f} value={d[f[0]]} members={t.members} onSave={(k, v) => t.put(col, d.id, { [k]: v })} />)}</div>
+  </Sheet>
+}
