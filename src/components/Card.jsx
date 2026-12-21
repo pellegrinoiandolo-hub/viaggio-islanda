@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { photoUrl, useTrip } from '../lib/store.jsx'
 import { COLS } from '../lib/schema.js'
 import { Chip, Confirm, Cover, Ext, Field, Lightbox, Linkify, PhotoButton, Sheet } from './ui.jsx'
-import { dayNum, eur, fdate, gq, imgSrc, isk, lines, routeLink } from '../lib/util.js'
+import { Link } from 'react-router-dom'
+import { dayNum, eur, fdate, gq, imgSrc, isk, lines, routeLink, variantStops } from '../lib/util.js'
 
 export function photosFor(col, d, i, photos, places = []) {
   if (col === 'days') {
@@ -19,6 +20,7 @@ export function dayCover(d, i, places) {
 
 const Lines = ({ t, as = 'ul' }) => { const l = lines(t); if (!l.length) return null; const T = as; return <T>{l.map((s, i) => <li key={i}><Linkify text={s} /></li>)}</T> }
 const Paras = ({ t, cls }) => lines(t).map((s, i) => <p key={i} className={cls}><Linkify text={s} /></p>)
+const More = ({ t, label = 'Approfondisci' }) => lines(t).length > 0 && <details className="more"><summary>{label}</summary><Paras t={t} /></details>
 
 export function DayBody({ d, i }) {
   const r = routeLink(d.route)
@@ -32,21 +34,22 @@ export function DayBody({ d, i }) {
   </>
 }
 
-function Body({ col, d, i, members, rate }) {
+function Body({ col, d, i, members, rate, places }) {
   switch (col) {
     case 'days': return <DayBody d={d} i={i} />
     case 'places': return <>
-      <p className="kicker">{[d.day, d.area].filter(Boolean).join(', ')}</p><h3 className="title">{d.name || 'Senza nome'}</h3>
-      <div className="chips"><Chip k="Tempo" v={d.time} /><Chip k="Parcheggio" v={d.parking} /></div>
-      {d.desc && <p className="prose"><Linkify text={d.desc} /></p>}<Lines t={d.tips} />
-      <div className="links"><a href={d.lat && d.lon ? gq(d.lat + ',' + d.lon) : gq((d.name || '') + ', Iceland')} target="_blank" rel="noopener noreferrer">Apri in Google Maps</a><Ext href={d.link}>Sito ufficiale</Ext></div></>
+      <p className="kicker">{[d.day, d.area].filter(Boolean).join(', ')}</p><h3 className="title">{d.name || 'Senza nome'} {d.gem && <span className="badge gem">Chicca</span>}</h3>
+      <div className="chips"><Chip k="Tempo" v={d.time} /><Chip k="Quando" v={d.best} /><Chip k="Parcheggio" v={d.parking} /></div>
+      {d.desc && <p className="prose"><Linkify text={d.desc} /></p>}<Lines t={d.tips} /><More t={d.more} />
+      <div className="links"><a href={d.lat && d.lon ? gq(d.lat + ',' + d.lon) : gq((d.name || '') + ', Iceland')} target="_blank" rel="noopener noreferrer">Apri in Google Maps</a>
+        {d.lat && d.lon && <Link to={dayNum(d.day) < 99 ? '/mappa?g=' + dayNum(d.day) : '/mappa'}>Sulla mappa</Link>}<Ext href={d.link}>Sito ufficiale</Ext><Ext href={d.src}>Fonte</Ext></div></>
     case 'hikes': return <>
       <p className="kicker">{[d.day, d.area].filter(Boolean).join(', ')}</p>
       <h3 className="title">{d.name || 'Senza nome'} {d.level && <span className={'badge lv-' + d.level}>{d.level}</span>}</h3>
       <div className="chips"><Chip k="Km" v={d.km} /><Chip k="Dislivello" v={d.gain ? d.gain + ' m' : ''} /><Chip k="Durata" v={d.hours} /><Chip k="Partenza" v={d.start} /></div>
       {d.need && <p><b>Serve:</b> <Linkify text={d.need} /></p>}
-      {lines(d.safety).length > 0 && <div className="safety"><Paras t={d.safety} /></div>}<Paras t={d.notes} cls="prose" />
-      <div className="links"><a href={gq((d.start || d.name || '') + ', Iceland')} target="_blank" rel="noopener noreferrer">Partenza su Google Maps</a><Ext href={d.link}>Dettagli del sentiero</Ext></div></>
+      {lines(d.safety).length > 0 && <div className="safety"><Paras t={d.safety} /></div>}<Paras t={d.notes} cls="prose" /><More t={d.more} />
+      <div className="links"><a href={d.lat && d.lon ? gq(d.lat + ',' + d.lon) : gq((d.start || d.name || '') + ', Iceland')} target="_blank" rel="noopener noreferrer">Partenza su Google Maps</a><Ext href={d.link}>Dettagli del sentiero</Ext></div></>
     case 'stays': { const n = members.length || 4, pp = d.price && d.nights ? d.price / n / d.nights : 0
       return <>
         <p className="kicker">{d.area}</p>
@@ -61,6 +64,14 @@ function Body({ col, d, i, members, rate }) {
       return <div className="row-cost"><div><b>{d.desc || 'Spesa'}</b><span className="note">{[d.payer || '?', d.cat || 'Altro', fdate(d.date)].filter(Boolean).join(', ')}</span>
       {sp.length > 0 && sp.length < members.length && <span className="note">Divisa tra {sp.join(', ')}</span>}</div>
       <div className="amt">{d.cur === 'ISK' ? isk(d.amount) : eur(d.amount)}{d.cur === 'ISK' && <small>circa {eur((+d.amount || 0) / rate)}</small>}</div></div> }
+    case 'variants': { const n = variantStops(d, places).length
+      return <>
+        <p className="kicker">{d.when}</p><h3 className="title">{d.name || 'Senza nome'}</h3>
+        {d.swap && <p><b>Cambia:</b> <Linkify text={d.swap} /></p>}<Lines t={d.plan} as="ol" />
+        {(lines(d.pros).length > 0 || lines(d.cons).length > 0) && <div className="pc"><div><h4>A favore</h4><Lines t={d.pros} /></div><div><h4>Contro</h4><Lines t={d.cons} /></div></div>}
+        <div className="links">{n > 1 && <Link to={'/mappa?v=' + d.id}>Vedi sulla mappa</Link>}<Ext href={d.src}>Fonte</Ext></div></> }
+    case 'shop': return <div className="row-main"><b>{d.item || 'Senza nome'}</b>{d.why && <span className="note"><Linkify text={d.why} /></span>}
+      <div className="chips"><Chip k="Dove" v={d.where} /><Chip k="Prezzo" v={d.price} /><Chip k="Per" v={d.who} /><Ext href={d.link}>Link</Ext></div></div>
     case 'guide': return <><h3 className="title">{d.title || 'Senza titolo'}</h3><Lines t={d.body} /></>
     case 'contacts': { const tel = String(d.phone || '').replace(/[^\d+]/g, '')
       return <><p className="kicker">{d.role}</p><h3 className="title">{d.name || 'Contatto'}</h3>
@@ -86,7 +97,7 @@ export default function Card({ col, d, i, highlight }) {
 
   if (s.rows) return <div id={d.id} className={'row' + (dim ? ' dim' : '') + (highlight ? ' hit' : '')}>
     {'done' in Object.fromEntries(s.f.map((x) => [x[0], 1])) && <input type="checkbox" className="tick" checked={!!d.done} aria-label="Fatto" onChange={(e) => t.put(col, d.id, { done: e.target.checked })} />}
-    <Body col={col} d={d} i={i} members={t.members} rate={t.rate} />
+    <Body col={col} d={d} i={i} members={t.members} rate={t.rate} places={places} />
     {col === 'costs' && ph.length > 0 && <button className="receipt" onClick={() => setLb(0)} aria-label={'Scontrino di ' + (d.desc || 'questa spesa')}><img src={photoUrl(ph[0].path)} alt="" loading="lazy" /></button>}
     {tools}{edit && <Editor col={col} d={d} onClose={() => setEdit(false)} />}
     {lb != null && <Lightbox list={ph} index={lb} onClose={() => setLb(null)} />}
@@ -94,7 +105,7 @@ export default function Card({ col, d, i, highlight }) {
 
   return <article id={d.id} className={'card' + (dim ? ' dim' : '') + (highlight ? ' hit' : '') + (col === 'days' ? ' card-day' : '')}>
     {s.cover && <Cover photos={ph} {...dc} seed={d.id} title={d.name || d.title} onOpen={() => setLb(0)} />}
-    <div className="card-body">{tools}<Body col={col} d={d} i={i} members={t.members} rate={t.rate} />
+    <div className="card-body">{tools}<Body col={col} d={d} i={i} members={t.members} rate={t.rate} places={places} />
       {vs.length > 0 && <p className="voters">Voti: {vs.map((v) => v.member).join(', ')}</p>}
       {s.cover && <div className="card-foot"><PhotoButton target={{ col, item: d.id, label: d.name || d.title || '' }} /></div>}
     </div>

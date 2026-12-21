@@ -5,7 +5,7 @@ import TripMap from '../components/Map.jsx'
 import Weather from '../components/Weather.jsx'
 import { DayBody, dayCover, photosFor } from '../components/Card.jsx'
 import { Cover, Lightbox } from '../components/ui.jsx'
-import { eur, fdate, today } from '../lib/util.js'
+import { dayNum, eur, fdate, today } from '../lib/util.js'
 
 const LINKS = [
   ['https://safetravel.is', 'SafeTravel', 'Allerte e piano di viaggio'],
@@ -21,6 +21,7 @@ export default function Home() {
   const i = inTrip ? i0 : 0, d = days[i]
   const left = t.info.start ? Math.round((new Date(t.info.start + 'T12:00') - new Date(td + 'T12:00')) / 864e5) : null
   const [lb, setLb] = useState(null)
+  const gems = places.filter((p) => p.gem && dayNum(p.day) === i + 1)
   const T = t.byCol.tasks || [], done = T.filter((x) => x.done).length
   const st = (t.byCol.stays || []).filter((s) => s.status === 'Prenotato'), bn = st.reduce((a, s) => a + (+s.nights || 0), 0)
   const nights = t.info.start && t.info.end ? Math.round((new Date(t.info.end + 'T12:00') - new Date(t.info.start + 'T12:00')) / 864e5) : 0
@@ -47,13 +48,16 @@ export default function Home() {
         {d && <div className="panel today"><DayBody d={d} i={i} />
           {inTrip && days[i + 1] && <p className="note">Domani: {days[i + 1].title}{days[i + 1].base ? ', notte a ' + days[i + 1].base : ''}</p>}
           <p className="links"><Link to="/itinerario">Tutto l'itinerario</Link>{inTrip && <Link to={'/diario#g-' + d.id}>Diario di oggi</Link>}</p></div>}
-        <Weather days={days} places={places} start={i} />
+        {gems.length > 0 && <div className="panel"><h2 className="panel-title">{inTrip ? 'Chicche di oggi' : 'Chicche del primo giorno'}</h2>
+          <ul className="plain">{gems.map((p) => <li key={p.id}><Link to={'/luoghi#' + p.id}>{p.name}</Link>{p.time && <span className="note"> {p.time}</span>}</li>)}</ul>
+          <p className="links"><Link to={'/mappa?g=' + (i + 1)}>Sulla mappa</Link><Link to="/luoghi">Tutti i luoghi</Link></p></div>}
+        <Weather days={days} places={places.filter((p) => !p.gem)} start={i} />
         <div className="figures">
           <div className="figure"><b>{done} di {T.length}</b><span>prenotazioni fatte</span><div className="bar"><i style={{ width: (T.length ? done / T.length * 100 : 0) + '%' }} /></div></div>
           <div className="figure"><b>{bn} di {nights || '?'}</b><span>notti prenotate</span><div className="bar"><i style={{ width: (nights ? Math.min(100, bn / nights * 100) : 0) + '%' }} /></div></div>
           <div className="figure"><b>{pd} di {P.length}</b><span>cose in valigia</span><div className="bar"><i style={{ width: (P.length ? pd / P.length * 100 : 0) + '%' }} /></div></div>
         </div>
-        <div className="panel map-panel"><h2 className="panel-title">Il percorso</h2><TripMap places={places} highlightDay={inTrip ? i + 1 : null} /><p className="note">Il numero è il giorno. Tocca un punto per aprire la scheda del luogo.</p></div>
+        <div className="panel map-panel"><h2 className="panel-title">Il percorso</h2><TripMap places={places} highlightDay={inTrip ? i + 1 : null} /><p className="note">Il numero è il giorno, i rombi gialli sono le chicche. Tocca un punto per aprire la scheda. <Link to="/mappa">Mappa completa</Link></p></div>
       </div>
       <aside className="home-side">
         <div className="sos"><b>112</b><span>Numero unico per ogni emergenza: ambulanza, polizia, soccorso alpino.</span></div>

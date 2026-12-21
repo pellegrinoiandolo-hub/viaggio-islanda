@@ -172,6 +172,15 @@ main { padding: 0 0 80px }
 .leaflet-marker-icon.pin { display: grid; place-items: center; border-radius: 50%; background: #5B4BA6; border: 3px solid #fff; color: #fff; font: 800 13px/1 var(--ui); box-shadow: 0 1px 3px rgba(0,0,0,.35) }
 .pin.on { background: #B23A26 }
 .pin.dim { opacity: .55 }
+.pin.var { background: #20546B }
+.leaflet-marker-icon.pin.gem { background: none; border: 0; box-shadow: none }
+.pin.gem span { width: 13px; height: 13px; background: #E3B23C; border: 2px solid #fff; transform: rotate(45deg); box-shadow: 0 1px 3px rgba(0,0,0,.4) }
+.pin.gem.on span { width: 17px; height: 17px; border-color: #B23A26; border-width: 3px }
+.leaflet-marker-icon.pin.off { background: #7C8A8F; border-width: 2px }
+.leaflet-marker-icon.pin.trail { border-radius: 3px; background: #6E8B3D; border-width: 2px }
+.tmap.tall .tmap-box { height: min(72vh, 680px) }
+@media (max-width: 600px) { .tmap.tall .tmap-box { height: 62vh } }
+.leaflet-popup-content { font: 14px/1.4 var(--ui) }
 .leaflet-container { font-family: var(--ui) }
 .leaflet-tooltip { font-weight: 700 }
 
@@ -286,3 +295,24 @@ main { padding: 0 0 80px }
 .toast { position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 20px); opacity: 0; pointer-events: none; background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: var(--r); font-weight: 700; z-index: 60; transition: .2s }
 .toast.on { opacity: 1; transform: translate(-50%, 0) }
 @media (max-width: 860px) { .toast { bottom: calc(76px + env(safe-area-inset-bottom)) } }
+
+/* Mappa page */
+.layers { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px }
+.pill.sm { min-height: 40px; padding: 0 14px; display: inline-flex; align-items: center; gap: 8px; font-size: 14.5px }
+.key { display: inline-block; width: 12px; height: 12px; border: 2px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.25) }
+.key.gem { background: #E3B23C; transform: rotate(45deg); width: 10px; height: 10px }
+.key.off { background: #7C8A8F; border-radius: 50% }
+.key.trail { background: #6E8B3D; border-radius: 2px }
+.key.dot { border-radius: 50% }
+.plain { list-style: none; padding: 0 }
+.plain li { padding: 6px 0; border-bottom: 1px solid var(--line) }
+.badge.gem { background: #E3B23C; color: #1E2326; margin-left: 8px }
+details.more { margin: 12px 0 4px; border-top: 1px solid var(--line); padding-top: 8px }
+details.more summary { cursor: pointer; font-weight: 700; color: var(--lupine); min-height: 32px; display: flex; align-items: center }
+details.more p { font-family: var(--text); margin: 8px 0 }
+.pc { display: grid; gap: 10px; margin-top: 10px }
+.pc h4 { margin: 0 0 4px; font-size: 14px }
+.pc ul { margin: 0; padding-left: 18px }
+.chk-inline { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; min-height: 44px }
+.chk-inline input { width: 20px; height: 20px }
+.map-filters select { flex: 1 1 240px; max-width: min(100%, 420px); min-width: 0 }

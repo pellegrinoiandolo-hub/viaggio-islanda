@@ -4,6 +4,7 @@ import { TripProvider, useTrip } from './lib/store.jsx'
 import Home from './pages/Home.jsx'
 import Collection from './pages/Collection.jsx'
 import Diary from './pages/Diary.jsx'
+import MapPage from './pages/MapPage.jsx'
 import { Gate, More, Photos, Settings } from './pages/Other.jsx'
 import { Toast } from './components/ui.jsx'
 
@@ -20,11 +21,14 @@ export const NAV = [
   { to: '/', label: 'Oggi', tab: I.home, end: true },
   { to: '/itinerario', label: 'Itinerario', tab: I.plan },
   { to: '/luoghi', label: 'Luoghi', tab: I.place },
+  { to: '/mappa', label: 'Mappa', hint: 'Tappe, chicche, sentieri e servizi' },
+  { to: '/varianti', label: 'Varianti', hint: 'Altri itinerari e piani B' },
   { to: '/escursioni', label: 'Escursioni', hint: 'Sentieri, distanze e voti' },
   { to: '/alloggi', label: 'Alloggi', hint: 'Opzioni, voti e prenotazioni' },
   { to: '/prenotazioni', label: 'Da prenotare', hint: 'Cosa manca prima di partire' },
   { to: '/spese', label: 'Spese', tab: I.euro },
   { to: '/bagaglio', label: 'Bagaglio', hint: 'Lista comune e personale' },
+  { to: '/acquisti', label: 'Da comprare', hint: 'Prima di partire, da assaggiare, ricordi' },
   { to: '/diario', label: 'Diario', hint: 'Foto, note e spese di ogni giorno' },
   { to: '/foto', label: 'Foto', hint: 'La galleria del gruppo' },
   { to: '/guida', label: 'Guida pratica', hint: 'Guida, soldi, meteo, sicurezza' },
@@ -32,7 +36,7 @@ export const NAV = [
   { to: '/idee', label: 'Idee', hint: 'Proposte da votare' },
   { to: '/impostazioni', label: 'Impostazioni', hint: 'Date, partecipanti, chi sei' },
 ]
-const COL_ROUTES = { itinerario: 'days', luoghi: 'places', escursioni: 'hikes', alloggi: 'stays', prenotazioni: 'tasks', spese: 'costs', bagaglio: 'pack', guida: 'guide', contatti: 'contacts', idee: 'ideas' }
+const COL_ROUTES = { itinerario: 'days', luoghi: 'places', escursioni: 'hikes', alloggi: 'stays', prenotazioni: 'tasks', spese: 'costs', bagaglio: 'pack', varianti: 'variants', acquisti: 'shop', guida: 'guide', contatti: 'contacts', idee: 'ideas' }
 
 function Shell() {
   const t = useTrip(), loc = useLocation()
@@ -55,6 +59,7 @@ function Shell() {
         <Route path="/" element={<Home />} />
         {Object.entries(COL_ROUTES).map(([p, c]) => <Route key={p} path={'/' + p} element={<Collection col={c} key={c} />} />)}
         <Route path="/diario" element={<Diary />} />
+        <Route path="/mappa" element={<MapPage />} />
         <Route path="/foto" element={<Photos />} />
         <Route path="/impostazioni" element={<Settings />} />
         <Route path="/altro" element={<More />} />

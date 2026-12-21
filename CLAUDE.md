@@ -18,7 +18,10 @@ Serve sia per pianificare (computer) sia come guida in viaggio (telefono).
 
 ## Dati
 - `public.items(col, id, data jsonb, o)`: tutte le liste. `col` è una di
-  `days, places, hikes, stays, tasks, costs, pack, guide, contacts, ideas, diary`, più `trip/info` per i dati generali.
+  `days, places, hikes, stays, tasks, costs, pack, guide, contacts, ideas, diary, variants, shop`, più `trip/info` per i dati generali.
+  Nei luoghi `gem` segna le chicche (deviazioni facoltative: restano fuori dal percorso stradale, come i luoghi senza giorno) e `more` è
+  l'approfondimento richiudibile. `variants` sono le varianti dell'itinerario: `stops` elenca nomi della lista Luoghi, uno per riga, per
+  disegnarle sulla mappa. `shop` è la lista Da comprare.
   `diary` sono le note del Diario (`day` = id del giorno). Nelle spese `split` è l'elenco di chi divide (vuoto = tutti).
 - `public.votes(col, item, member)`, `public.photos(id, path, col, item, label, by, cap, day)`.
 - Le foto degli utenti sono nel bucket pubblico `photos/<folder>/…`; le foto dei luoghi (Wikimedia Commons) sono in `public/img/`.
@@ -37,6 +40,8 @@ Serve sia per pianificare (computer) sia come guida in viaggio (telefono).
 ## Servizi esterni (senza chiavi)
 - Mappa: Leaflet + tessere OpenStreetMap (attribuzione obbligatoria, niente download in blocco). Percorso stradale da
   `router.project-osrm.org`, salvato in `localStorage` (`isl-route`). Sotto le tessere c'è la costa da `src/lib/coast.js`, visibile offline.
+  La pagina `/mappa` aggiunge chicche, partenze dei sentieri, varianti e i servizi (supermercati, benzina, piscine, bagni) presi da
+  OpenStreetMap con Overpass (`overpass-api.de`), salvati in `isl-poi` per 30 giorni.
 - Meteo: Open-Meteo (`api.open-meteo.com`), salvato in `isl-meteo`.
 - Excel: `write-excel-file`, caricato solo quando si esporta.
 

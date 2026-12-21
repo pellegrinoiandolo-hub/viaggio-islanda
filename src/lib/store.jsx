@@ -7,7 +7,7 @@ const KEY = import.meta.env.VITE_SUPABASE_KEY || 'sb_publishable_pRMkRCTGLF0j406
 export const sb = createClient(URL, KEY, { auth: { persistSession: false } })
 export const photoUrl = (path) => sb.storage.from('photos').getPublicUrl(path).data.publicUrl
 
-const LS = { get: (k) => { try { return localStorage.getItem(k) } catch { return null } }, set: (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v) } catch {} } }
+const LS = { get: (k) => { try { return localStorage.getItem(k) } catch { return null } }, set: (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); return true } catch { return false } } }
 /* Offline: the last state is kept on the device, and changes made without network wait in an outbox. */
 const cached = () => { try { return JSON.parse(LS.get('isl-state')) } catch { return null } }
 const outbox = { get: () => { try { return JSON.parse(LS.get('isl-out') || '[]') } catch { return [] } }, set: (q) => LS.set('isl-out', q.length ? JSON.stringify(q) : null) }
@@ -85,7 +85,12 @@ export function TripProvider({ children }) {
   }, [k, load])
 
   const queue = (fn, args) => {
-    const q = [...outbox.get(), [fn, args]]; outbox.set(q); setPending(q.length)
+    const q = [...outbox.get(), [fn, args]]
+    if (!outbox.set(q)) { // storage full: say so rather than pretend the change is kept
+      for (const x of ['isl-route', 'isl-poi', 'isl-meteo']) LS.set(x, null)
+      if (!outbox.set(q)) { say('Memoria del telefono piena: modifica non salvata'); return null }
+    }
+    setPending(q.length)
     if (navigator.onLine) flush(k).then((ok) => (ok ? load() : setOffline(true)))
     else { setOffline(true); say('Salvato sul telefono: lo invio appena torna la rete') }
     return true
@@ -102,7 +107,7 @@ export function TripProvider({ children }) {
     async unlock(code, name) {
       const key = await keyFor(code)
       const { data, error } = await sb.rpc('check_code', { k: key })
-      if (error) return null
+      if (error) return isNet(error) ? null : false
       if (!data) return false
       LS.set('isl-k', key); setK(key); setStatus('loading')
       if (name) { LS.set('isl-me', name); setMeState(name); LS.set('isl-join', name); setJoin(name) }

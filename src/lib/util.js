@@ -34,3 +34,12 @@ export async function shrink(file) {
     return await new Promise((res) => c.toBlob((b) => res(b || file), 'image/jpeg', 0.82))
   } catch { return file }
 }
+
+/* The places (with coordinates) a variant goes through: each line of `stops` names a place of the Luoghi list (case and accents ignored). */
+const fold = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[ðþæ]/g, (c) => ({ 'ð': 'd', 'þ': 'th', 'æ': 'ae' })[c]).trim()
+export function variantStops(v, places) {
+  return lines(v?.stops).map((n) => {
+    const f = fold(n)
+    return places.find((p) => fold(p.name) === f) || places.find((p) => fold(p.name).startsWith(f)) || places.find((p) => f.length > 3 && fold(p.name).includes(f))
+  }).filter((p) => p && p.lat !== '' && p.lon !== '' && p.lat != null && p.lon != null && isFinite(+p.lat) && isFinite(+p.lon))
+}

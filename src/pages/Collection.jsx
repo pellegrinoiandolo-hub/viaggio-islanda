@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { useLocation } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { useTrip } from '../lib/store.jsx'
 import { COLS } from '../lib/schema.js'
 import Card, { Editor } from '../components/Card.jsx'
@@ -36,7 +36,7 @@ function Tasks({ t }) {
 
 export default function Collection({ col }) {
   const t = useTrip(), s = COLS[col], loc = useLocation()
-  const [q, setQ] = useState(''), [who, setWho] = useState(''), [sort, setSort] = useState(s.sorts?.[0][0] || 'o'), [newId, setNewId] = useState(null)
+  const [gemOnly, setGemOnly] = useState(false), [q, setQ] = useState(''), [who, setWho] = useState(''), [sort, setSort] = useState(s.sorts?.[0][0] || 'o'), [newId, setNewId] = useState(null)
   const all = t.byCol[col] || []
   const hash = decodeURIComponent(loc.hash.slice(1))
   useEffect(() => { if (hash) setTimeout(() => document.getElementById(hash)?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 120) }, [hash, all.length])
@@ -44,19 +44,23 @@ export default function Collection({ col }) {
   const rows = useMemo(() => {
     let r = all.map((d) => ({ d, i: all.indexOf(d) }))
     if (who && s.who) r = r.filter(({ d }) => d[s.who] === who || d[s.who] === 'Tutti')
+    if (gemOnly) r = r.filter(({ d }) => d.gem)
     const ql = q.trim().toLowerCase(); if (ql) r = r.filter(({ d }) => JSON.stringify(d).toLowerCase().includes(ql))
     const nv = (id) => t.votes.filter((v) => v.col === col && v.item === id).length
     if (sort === 'v') r.sort((a, b) => nv(b.d.id) - nv(a.d.id))
     else if (sort === 'day') r.sort((a, b) => dayNum(a.d.day) - dayNum(b.d.day) || a.d.o - b.d.o)
-    else if (sort !== 'o') r.sort((a, b) => String(a.d[sort] || '~').localeCompare(String(b.d[sort] || '~')) || a.d.o - b.d.o)
+    else if (sort !== 'o') {
+      const opts = s.f.find((f) => f[0] === sort && f[2] === 'sel')?.[3], rank = (v) => { const n = opts ? opts.indexOf(v) : -1; return n < 0 ? 999 : n }
+      r.sort((a, b) => (opts ? rank(a.d[sort]) - rank(b.d[sort]) : 0) || String(a.d[sort] || '~').localeCompare(String(b.d[sort] || '~')) || a.d.o - b.d.o)
+    }
     return r
-  }, [all, q, who, sort, t.votes, col, s.who])
+  }, [all, q, who, sort, t.votes, col, s.who, gemOnly])
   const group = ['cat', 'area', 'day'].includes(sort) ? sort : null
 
   async function add() {
     const d = {}
     if (col === 'days') { const l = [...all].reverse().find((x) => x.date); if (l) { const dt = new Date(l.date + 'T12:00'); dt.setDate(dt.getDate() + 1); d.date = ymd(dt) } }
-    if (col === 'stays') d.status = 'Idea'; if (col === 'pack') d.who = 'Tutti'; if (col === 'costs') { d.cur = 'EUR'; d.date = today(); if (t.me) d.payer = t.me } if (col === 'ideas' && t.me) d.by = t.me
+    if (col === 'stays') d.status = 'Idea'; if (col === 'pack') d.who = 'Tutti'; if (col === 'shop') { d.who = 'Tutti'; d.cat = 'Prima di partire' } if (col === 'costs') { d.cur = 'EUR'; d.date = today(); if (t.me) d.payer = t.me } if (col === 'ideas' && t.me) d.by = t.me
     setNewId(await t.add(col, d))
   }
   const newItem = newId && all.find((x) => x.id === newId)
@@ -67,10 +71,11 @@ export default function Collection({ col }) {
       <button className="btn" onClick={add}>{s.add}</button>
     </header>
     {col === 'costs' && <Costs t={t} />}{col === 'tasks' && <Tasks t={t} />}
-    {col === 'places' && <div className="panel map-panel"><TripMap places={all} /></div>}
+    {col === 'places' && <div className="panel map-panel"><TripMap places={all} /><p className="note">Numeri: le tappe dei giorni. Rombi gialli: le chicche. <Link to="/mappa">Mappa completa con sentieri e servizi</Link></p></div>}
     <div className="filters">
       <input type="search" placeholder={'Cerca in ' + s.title.toLowerCase()} value={q} onChange={(e) => setQ(e.target.value)} aria-label="Cerca" />
       {s.who && <select value={who} onChange={(e) => setWho(e.target.value)} aria-label="Filtra per persona"><option value="">Tutti</option>{t.members.map((m) => <option key={m}>{m}</option>)}</select>}
+      {col === 'places' && <label className="chk-inline"><input type="checkbox" checked={gemOnly} onChange={(e) => setGemOnly(e.target.checked)} /> Solo chicche</label>}
       {s.sorts && <select value={sort} onChange={(e) => setSort(e.target.value)} aria-label="Ordina">{s.sorts.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>}
     </div>
     <div className={s.rows ? 'rows' : col === 'days' ? 'days' : 'grid'}>
