@@ -24,15 +24,17 @@ export default function Home() {
   const st = (t.byCol.stays || []).filter((s) => s.status === 'Prenotato'), bn = st.reduce((a, s) => a + (+s.nights || 0), 0)
   const nights = t.info.start && t.info.end ? Math.round((new Date(t.info.end + 'T12:00') - new Date(t.info.start + 'T12:00')) / 864e5) : 0
   const P = t.byCol.pack || [], pd = P.filter((x) => x.done).length
-  const [isk, setIsk] = useState('1000'), eurv = isk === '' ? '' : (isk / t.rate).toFixed(2)
+  const [cv, setCv] = useState({ k: 'isk', v: '1000' }) // the field being typed in keeps its text; the other is computed
+  const iskv = cv.k === 'isk' ? cv.v : cv.v === '' ? '' : String(Math.round(cv.v * t.rate))
+  const eurv = cv.k === 'eur' ? cv.v : cv.v === '' ? '' : (cv.v / t.rate).toFixed(2)
 
   return <section className="page home">
     {d && <div className="hero">
       <Cover big photos={photosFor('days', d, i, t.photos, places)} {...dayCover(d, i, places)} seed={d.id} title={d.title} onOpen={() => setLb(0)}>
         <div className="hero-text">
-          <p className="hero-kicker">{inTrip ? 'Oggi' : before ? (left > 0 ? `Mancano ${left} giorni. Si comincia così` : 'Si comincia così') : 'Il viaggio'}</p>
+          <p className="hero-kicker">{inTrip ? 'Oggi' : before ? (left > 1 ? `Mancano ${left} giorni. Si comincia così` : left === 1 ? 'Manca un giorno. Si comincia così' : 'Si comincia così') : 'Il viaggio'}</p>
           <h1 className="hero-title">{inTrip ? d.title : (t.info.name || 'Islanda 2027')}</h1>
-          <p className="hero-sub">{fdate(t.info.start, { day: 'numeric', month: 'long' })} – {fdate(t.info.end, { day: 'numeric', month: 'long', year: 'numeric' })}, {t.members.length || '?'} persone</p>
+          <p className="hero-sub">{t.info.start && t.info.end ? fdate(t.info.start, { day: 'numeric', month: 'long' }) + ' – ' + fdate(t.info.end, { day: 'numeric', month: 'long', year: 'numeric' }) + ', ' : ''}{t.members.length || '?'} persone</p>
         </div>
       </Cover>
     </div>}
@@ -54,8 +56,8 @@ export default function Home() {
         <div className="sos"><b>112</b><span>Numero unico per ogni emergenza: ambulanza, polizia, soccorso alpino.</span></div>
         <div className="panel"><h2 className="panel-title">Link rapidi</h2><div className="quick">{LINKS.map(([h, n, s]) => <a key={h} href={h} target="_blank" rel="noopener noreferrer"><b>{n}</b><span>{s}</span></a>)}</div></div>
         <div className="panel"><h2 className="panel-title">Corone ed euro</h2>
-          <div className="conv"><label className="fld"><span>Corone</span><input type="number" inputMode="decimal" value={isk} onChange={(e) => setIsk(e.target.value)} /></label>
-            <label className="fld"><span>Euro</span><input type="number" inputMode="decimal" value={eurv} onChange={(e) => setIsk(e.target.value === '' ? '' : String(Math.round(e.target.value * t.rate)))} /></label></div>
+          <div className="conv"><label className="fld"><span>Corone</span><input type="number" inputMode="decimal" value={iskv} onChange={(e) => setCv({ k: 'isk', v: e.target.value })} /></label>
+            <label className="fld"><span>Euro</span><input type="number" inputMode="decimal" value={eurv} onChange={(e) => setCv({ k: 'eur', v: e.target.value })} /></label></div>
           <p className="note">1 € = {t.rate} ISK. Il cambio si aggiorna in <Link to="/impostazioni">Impostazioni</Link>.</p></div>
         {t.photos.length > 0 && <div className="panel"><h2 className="panel-title">Ultime foto</h2><div className="strip">{t.photos.slice(0, 6).map((p) => <Link key={p.id} to="/foto"><img src={photoUrl(p.path)} alt={p.cap || p.label || 'Foto'} loading="lazy" /></Link>)}</div></div>}
         <div className="panel"><h2 className="panel-title">Il viaggio</h2>

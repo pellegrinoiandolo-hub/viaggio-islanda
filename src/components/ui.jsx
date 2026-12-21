@@ -19,7 +19,8 @@ export function Cover({ photos = [], img, credit, sceneKind, seed, title, big, o
   const svg = !src && sceneKind ? scene(sceneKind, seed || title || 'x') : ''
   if (!src && !svg) return children ? <div className="cover cover-empty">{children}</div> : null
   return (
-    <div className={'cover' + (big ? ' cover-big' : '') + (p ? ' zoom' : '')} onClick={p ? onOpen : undefined}>
+    <div className={'cover' + (big ? ' cover-big' : '') + (p ? ' zoom' : '')} onClick={p ? onOpen : undefined}
+      {...(p ? { role: 'button', tabIndex: 0, 'aria-label': 'Apri le foto', onKeyDown: (e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), onOpen?.()) } : {})}>
       {svg && <div className="svg" dangerouslySetInnerHTML={{ __html: svg }} />}
       {src && <img src={src} alt={p?.cap || title || ''} loading="lazy" />}
       {!p && src && safeUrl(credit) && <a className="credit" href={credit} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()}>Foto: Wikimedia Commons</a>}
@@ -67,8 +68,8 @@ export function Field({ f, value, onSave, members }) {
   let input
   if (t === 'area') input = <textarea rows={5} value={v} onChange={(e) => setV(e.target.value)} onBlur={() => commit(v)} />
   else if (t === 'sel' || t === 'mem' || t === 'memall') {
-    const os = t === 'sel' ? opt : ['', ...(t === 'memall' ? ['Tutti'] : []), ...members]
-    if (v && !os.includes(v)) os.push(v)
+    let os = t === 'sel' ? [...opt] : ['', ...(t === 'memall' ? ['Tutti'] : []), ...members]
+    if (!os.includes(v)) os = [v, ...os] // empty shows as '—' instead of pretending the first option is chosen
     input = <select value={v} onChange={(e) => { setV(e.target.value); commit(e.target.value) }}>{os.map((o) => <option key={o} value={o}>{o || '—'}</option>)}</select>
   } else input = <input type={t === 'num' ? 'number' : t === 'date' ? 'date' : t === 'url' ? 'url' : 'text'} inputMode={t === 'num' ? 'decimal' : undefined} step={t === 'num' ? 'any' : undefined}
     value={v} onChange={(e) => { setV(e.target.value); if (t === 'date') commit(e.target.value) }} onBlur={() => t !== 'date' && commit(v)} onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} />

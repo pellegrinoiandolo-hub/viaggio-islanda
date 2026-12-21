@@ -35,9 +35,6 @@ const COL_ROUTES = { itinerario: 'days', luoghi: 'places', escursioni: 'hikes', 
 function Shell() {
   const t = useTrip(), loc = useLocation()
   useEffect(() => { if (!loc.hash) window.scrollTo(0, 0) }, [loc.pathname, loc.hash])
-  useEffect(() => { // a name typed at the gate joins the list of participants
-    if (t.status === 'ready' && t.me && !t.members.includes(t.me)) t.put('trip', 'info', { members: [...t.members, t.me].join('\n') })
-  }, [t.status, t.me]) // eslint-disable-line
   if (t.status === 'locked') return <Gate />
   if (t.status === 'loading') return <div className="loading">Carico il piano del viaggio…</div>
   if (t.status === 'error') return <div className="loading">Il piano non si carica. Controlla la connessione e <button className="btn-quiet" onClick={t.reload}>riprova</button></div>

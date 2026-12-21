@@ -4,7 +4,7 @@ import { useTrip } from '../lib/store.jsx'
 import { COLS } from '../lib/schema.js'
 import Card, { Editor } from '../components/Card.jsx'
 import TripMap from '../components/Map.jsx'
-import { dayNum, eur, today } from '../lib/util.js'
+import { dayNum, eur, today, ymd } from '../lib/util.js'
 
 function Costs({ t }) {
   const C = t.byCol.costs || [], m = t.members, n = m.length || 1
@@ -20,7 +20,7 @@ function Costs({ t }) {
   return <div className="summary">
     <div className="figure"><b>{eur(tot)}</b><span>speso in tutto</span></div>
     <div className="figure"><b>{eur(share)}</b><span>a testa{b ? ' su ' + eur(b) : ''}</span>{b > 0 && <div className="bar"><i style={{ width: Math.min(100, share / b * 100) + '%' }} /></div>}</div>
-    <div className="panel"><h3>Saldi</h3>{bal.length ? bal.map(([x, v]) => <div className="bal" key={x}><span>{x}</span><span className="note">ha pagato {eur(paid[x])}</span><b className={v >= 0 ? 'pos' : 'neg'}>{v >= 0 ? '+' : ''}{eur(v)}</b></div>) : <p className="note">Aggiungi i partecipanti in Impostazioni.</p>}
+    <div className="panel"><h3>Saldi</h3>{bal.length ? bal.map(([x, v]) => <div className="bal" key={x}><span>{x}</span><span className="note">ha pagato {eur(paid[x])}</span>{Math.abs(v) < 0.5 ? <b>{eur(0)}</b> : <b className={v > 0 ? 'pos' : 'neg'}>{v > 0 ? '+' : ''}{eur(v)}</b>}</div>) : <p className="note">Aggiungi i partecipanti in Impostazioni.</p>}
       <div className="moves">{mv.length ? mv.map((x) => <p key={x}>{x}</p>) : <p className="note">Siete in pari.</p>}</div></div>
     <div className="panel"><h3>Per categoria</h3>{Object.entries(cats).sort((a, b) => b[1] - a[1]).map(([k, v]) => <div className="bal" key={k}><span>{k}</span><div className="bar"><i style={{ width: v / cmax * 100 + '%' }} /></div><b>{eur(v)}</b></div>)}{!C.length && <p className="note">Nessuna spesa ancora.</p>}</div>
   </div>
@@ -53,7 +53,7 @@ export default function Collection({ col }) {
 
   async function add() {
     const d = {}
-    if (col === 'days') { const l = [...all].reverse().find((x) => x.date); if (l) { const dt = new Date(l.date + 'T12:00'); dt.setDate(dt.getDate() + 1); d.date = dt.toISOString().slice(0, 10) } }
+    if (col === 'days') { const l = [...all].reverse().find((x) => x.date); if (l) { const dt = new Date(l.date + 'T12:00'); dt.setDate(dt.getDate() + 1); d.date = ymd(dt) } }
     if (col === 'stays') d.status = 'Idea'; if (col === 'pack') d.who = 'Tutti'; if (col === 'costs') { d.cur = 'EUR'; d.date = today(); if (t.me) d.payer = t.me } if (col === 'ideas' && t.me) d.by = t.me
     setNewId(await t.add(col, d))
   }

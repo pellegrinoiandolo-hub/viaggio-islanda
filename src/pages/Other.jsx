@@ -49,7 +49,8 @@ export function Gate() {
   async function go(e) {
     e.preventDefault(); setBusy(true); setErr('')
     const ok = await t.unlock(code, name.trim()); setBusy(false)
-    if (!ok) setErr('Codice non valido. Controlla di averlo scritto come te l\'hanno mandato, trattino compreso.')
+    if (ok === null) setErr('Non riesco a collegarmi. Controlla la connessione e riprova.')
+    else if (!ok) setErr('Codice non valido. Controlla di averlo scritto come te l\'hanno mandato, trattino compreso.')
   }
   return <div className="gate">
     <img src="/img/p11.jpg" alt="" className="gate-bg" />

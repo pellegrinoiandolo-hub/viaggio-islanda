@@ -20,6 +20,7 @@ export function TripProvider({ children }) {
   const [votes, setVotes] = useState([])
   const [photos, setPhotos] = useState([])
   const [status, setStatus] = useState(k ? 'loading' : 'locked')
+  const [join, setJoin] = useState(() => LS.get('isl-join') || '')
   const [toast, setToast] = useState('')
   const chan = useRef(null)
   const tt = useRef(0)
@@ -58,10 +59,11 @@ export function TripProvider({ children }) {
   const api = useMemo(() => ({
     async unlock(code, name) {
       const key = await keyFor(code)
-      const { data } = await sb.rpc('check_code', { k: key })
+      const { data, error } = await sb.rpc('check_code', { k: key })
+      if (error) return null
       if (!data) return false
       LS.set('isl-k', key); setK(key); setStatus('loading')
-      if (name) { LS.set('isl-me', name); setMeState(name) }
+      if (name) { LS.set('isl-me', name); setMeState(name); LS.set('isl-join', name); setJoin(name) }
       return true
     },
     lock() { LS.set('isl-k', null); setK(null); setStatus('locked') },
@@ -119,6 +121,14 @@ export function TripProvider({ children }) {
   const info = byCol.trip?.find((x) => x.id === 'info') || {}
   const members = String(info.members || '').split('\n').map((s) => s.trim()).filter(Boolean)
   const rate = +info.rate || 145
+
+  // A name typed at the gate joins the participants once (not at every load, so renaming or removing someone sticks)
+  useEffect(() => {
+    if (status !== 'ready' || !join) return
+    const same = members.find((m) => m.toLowerCase() === join.toLowerCase())
+    if (same) api.setMe(same); else api.put('trip', 'info', { members: [...members, join].join('\n') })
+    LS.set('isl-join', null); setJoin('')
+  }, [status, join]) // eslint-disable-line
 
   return <Ctx.Provider value={{ status, k, me, byCol, info, members, rate, votes, photos, toast, say, ...api }}>{children}</Ctx.Provider>
 }
