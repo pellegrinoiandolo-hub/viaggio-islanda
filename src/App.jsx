@@ -5,6 +5,7 @@ import Home from './pages/Home.jsx'
 import Collection from './pages/Collection.jsx'
 import Diary from './pages/Diary.jsx'
 import MapPage from './pages/MapPage.jsx'
+import Aurora from './pages/Aurora.jsx'
 import { Gate, More, Photos, Settings } from './pages/Other.jsx'
 import { Toast } from './components/ui.jsx'
 
@@ -22,6 +23,7 @@ export const NAV = [
   { to: '/itinerario', label: 'Itinerario', tab: I.plan },
   { to: '/luoghi', label: 'Luoghi', tab: I.place },
   { to: '/mappa', label: 'Mappa', hint: 'Tappe, chicche, sentieri e servizi' },
+  { to: '/aurora', label: 'Aurora boreale', hint: 'Buio, nuvole e attività di ogni notte' },
   { to: '/varianti', label: 'Varianti', hint: 'Altri itinerari e piani B' },
   { to: '/escursioni', label: 'Escursioni', hint: 'Sentieri, distanze e voti' },
   { to: '/alloggi', label: 'Alloggi', hint: 'Opzioni, voti e prenotazioni' },
@@ -60,6 +62,7 @@ function Shell() {
         {Object.entries(COL_ROUTES).map(([p, c]) => <Route key={p} path={'/' + p} element={<Collection col={c} key={c} />} />)}
         <Route path="/diario" element={<Diary />} />
         <Route path="/mappa" element={<MapPage />} />
+        <Route path="/aurora" element={<Aurora />} />
         <Route path="/foto" element={<Photos />} />
         <Route path="/impostazioni" element={<Settings />} />
         <Route path="/altro" element={<More />} />
