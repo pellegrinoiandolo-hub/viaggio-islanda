@@ -16,7 +16,7 @@ function Day({ d, i, t, onEdit }) {
   const [lb, setLb] = useState(null), [txt, setTxt] = useState('')
   async function addNote(e) {
     e.preventDefault(); if (!txt.trim()) return
-    await t.add('diary', { day: d.id, text: txt.trim(), by: t.me || '' }); setTxt('')
+    if (await t.add('diary', { day: d.id, text: txt.trim(), by: t.me || '' })) setTxt('') // not saved: keep what was written
   }
   async function addCost() { onEdit('costs', await t.add('costs', { cur: 'EUR', date: d.date, payer: t.me || '' })) }
   return <article id={'g-' + d.id} className={'panel diary' + (d.date === today() ? ' hit' : '')}>

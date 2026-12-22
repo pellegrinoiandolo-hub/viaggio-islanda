@@ -22,9 +22,9 @@ function Costs({ t }) {
     <div className="figure"><b>{eur(tot)}</b><span>speso in tutto</span>
       {C.length > 0 && <p><button className="btn-quiet" onClick={xlsx} disabled={busy}>{busy ? 'Preparo il file…' : 'Esporta in Excel'}</button></p>}</div>
     <div className="figure"><b>{eur(share)}</b><span>{mine ? 'la tua parte' : 'in media a testa'}{b ? ' su ' + eur(b) : ''}</span>{b > 0 && <div className="bar"><i style={{ width: Math.min(100, share / b * 100) + '%' }} /></div>}</div>
-    <div className="panel"><h3>Saldi</h3>{bal.length ? bal.map(([x, v]) => <div className="bal two" key={x}><span className="bal-who"><span>{x}</span><span className="note">ha pagato {eur(paid[x])}, sua parte {eur(owed[x])}</span></span>{Math.abs(v) < 0.5 ? <b>{eur(0)}</b> : <b className={v > 0 ? 'pos' : 'neg'}>{v > 0 ? '+' : ''}{eur(v)}</b>}</div>) : <p className="note">Aggiungi i partecipanti in Impostazioni.</p>}
+    <div className="panel"><h2 className="sub">Saldi</h2>{bal.length ? bal.map(([x, v]) => <div className="bal two" key={x}><span className="bal-who"><span>{x}</span><span className="note">ha pagato {eur(paid[x])}, sua parte {eur(owed[x])}</span></span>{Math.abs(v) < 0.5 ? <b>{eur(0)}</b> : <b className={v > 0 ? 'pos' : 'neg'}>{v > 0 ? '+' : ''}{eur(v)}</b>}</div>) : <p className="note">Aggiungi i partecipanti in Impostazioni.</p>}
       <div className="moves">{moves.length ? moves.map(([a, c, x]) => <p key={a + c}>{a} dà {eur(x)} a {c}</p>) : <p className="note">Siete in pari.</p>}</div></div>
-    <div className="panel"><h3>Per categoria</h3>{Object.entries(cats).sort((a, b) => b[1] - a[1]).map(([k, v]) => <div className="bal" key={k}><span>{k}</span><div className="bar"><i style={{ width: v / cmax * 100 + '%' }} /></div><b>{eur(v)}</b></div>)}{!C.length && <p className="note">Nessuna spesa ancora.</p>}</div>
+    <div className="panel"><h2 className="sub">Per categoria</h2>{Object.entries(cats).sort((a, b) => b[1] - a[1]).map(([k, v]) => <div className="bal" key={k}><span>{k}</span><div className="bar"><i style={{ width: v / cmax * 100 + '%' }} /></div><b>{eur(v)}</b></div>)}{!C.length && <p className="note">Nessuna spesa ancora.</p>}</div>
   </div>
 }
 
@@ -79,6 +79,7 @@ export default function Collection({ col }) {
       {s.sorts && <select value={sort} onChange={(e) => setSort(e.target.value)} aria-label="Ordina">{s.sorts.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>}
     </div>
     <div className={s.rows ? 'rows' : col === 'days' ? 'days' : 'grid'}>
+      {!group && !s.rows && rows.length > 0 && <h2 className="sr">Elenco</h2>}
       {rows.map(({ d, i }) => {
         const g = group ? (d[group] || (group === 'day' ? 'Senza giorno' : 'Altro')) : null, head = g !== null && g !== last; last = g
         return <FragmentWithHead key={d.id} head={head ? g : null}><Card col={col} d={d} i={i} highlight={hash === d.id} /></FragmentWithHead>

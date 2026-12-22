@@ -9,10 +9,13 @@ self.addEventListener('activate', (e) => {
   e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith('app-') && k !== APP).map((k) => caches.delete(k)))).then(() => self.clients.claim()))
 })
 
+// Images asked by a page come back unreadable ("opaque") and could not be checked or kept: ask for them openly first.
+const readable = (req) => req.mode === 'no-cors' ? fetch(req.url, { mode: 'cors', credentials: 'same-origin' }).catch(() => fetch(req)) : fetch(req)
+
 async function fromCache(cacheName, req, { limit } = {}) {
   const c = await caches.open(cacheName), hit = await c.match(req)
   if (hit) return hit
-  const r = await fetch(req)
+  const r = await readable(req)
   if (r.ok) { // a full cache must never stop the image from showing
     try {
       await c.put(req, r.clone())

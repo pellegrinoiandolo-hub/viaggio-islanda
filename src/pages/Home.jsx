@@ -45,7 +45,7 @@ export default function Home() {
 
     <div className="home-grid">
       <div className="home-main">
-        {d && <div className="panel today"><DayBody d={d} i={i} />
+        {d && <div className="panel today"><DayBody d={d} i={i} as="h2" />
           {inTrip && days[i + 1] && <p className="note">Domani: {days[i + 1].title}{days[i + 1].base ? ', notte a ' + days[i + 1].base : ''}</p>}
           <p className="links"><Link to="/itinerario">Tutto l'itinerario</Link>{inTrip && <Link to={'/diario#g-' + d.id}>Diario di oggi</Link>}</p></div>}
         {gems.length > 0 && <div className="panel"><h2 className="panel-title">{inTrip ? 'Chicche di oggi' : 'Chicche del primo giorno'}</h2>

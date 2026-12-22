@@ -29,12 +29,15 @@ Serve sia per pianificare (computer) sia come guida in viaggio (telefono).
 - Le foto con `col = 'costs'` sono scontrini: non compaiono nella galleria. Nel Diario un giorno mostra le sue foto e quelle caricate in quella data (`photos.day`).
 - Il nome scritto all'ingresso passa da `join_member(k, nome)`: prende il posto del primo segnaposto `Amico N` (con voti, spese e
   compiti assegnati a quel segnaposto), riconosce un nome già presente senza badare alle maiuscole, altrimenti si aggiunge in coda.
+- La cartella delle foto è il segreto che le protegge: la policy SELECT su `storage.objects` vale solo per caricare ed eliminare
+  (`storage.allow_any_operation`), mai per elencare. Non allargarla: la chiave pubblica è nel codice del sito.
 - Sincronizzazione: dopo ogni scrittura il client manda un broadcast Realtime sul canale `trip-<hash>`; gli altri ricaricano.
 
 ## App e funzionamento senza rete
 - PWA: `public/manifest.webmanifest`, icone in `public/icons/`, service worker in `src/sw.js`
   (il plugin in `vite.config.js` lo scrive come `/sw.js` con l'elenco dei file da tenere offline; esiste solo nella build).
 - Lo store tiene l'ultimo stato in `localStorage` (`isl-state`); le modifiche fatte senza rete vanno in `isl-out` e partono al ritorno della rete.
+- Una lettura dello stato arrivata mentre si salva viene scartata e rifatta (`saving` in `store.jsx`): ogni nuova scrittura deve passare da lì.
 - I caratteri sono inclusi nel sito (`@fontsource-variable`), non da Google Fonts.
 
 ## Servizi esterni (senza chiavi)
@@ -46,12 +49,17 @@ Serve sia per pianificare (computer) sia come guida in viaggio (telefono).
 - Alba, tramonto e buio sono calcolati sul telefono (`src/lib/sun.js`, ora islandese = UTC) per i luoghi di ogni giorno.
 - Aurora (`/aurora`): indice Kp da NOAA (`services.swpc.noaa.gov`, salvato in `isl-kp`), nuvole ora per ora da Open-Meteo (`isl-cloud`),
   immagine dell'ovale aurorale NOAA. Il file Kp di NOAA sta cambiando formato: il codice legge sia il vecchio sia il nuovo.
+- `vercel.json` ha una Content-Security-Policy: un servizio nuovo va aggiunto a `connect-src` (e `img-src` per le immagini), altrimenti il
+  browser lo blocca. Le immagini tenute offline dal service worker servono in entrambi. Se cambia il progetto Supabase
+  (`VITE_SUPABASE_URL`) va cambiato anche lì. In `npm run dev` e `preview` la policy non è attiva.
 - Excel: `write-excel-file`, caricato solo quando si esporta.
 
 ## Design
 - Colori: basalto #1E2326, ghiaccio #E9F1F2, lupino #5B4BA6 (accento), muschio #6E8B3D, zolfo #E3B23C, mare #20546B.
 - Caratteri: Archivo stretto (titoli, interfaccia) + Literata (testi lunghi).
 - Desktop: barra laterale e foto grandi. Mobile: menu in basso con Oggi, Itinerario, Luoghi, Spese, Altro.
+- Testo sopra lupino, muschio e lava: sempre `var(--lupine-ink)` (bianco in chiaro, scuro nel tema scuro), mai `#fff`.
+- Finestre (`Sheet`, `Lightbox`): `useDialog` in `ui.jsx` gestisce focus, Tab ed Esc.
 - Evitare: maiuscoletto sulle etichette, schede tutte uguali con ombre, emoji come icone.
 
 ## Comandi
