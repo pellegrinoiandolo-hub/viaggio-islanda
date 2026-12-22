@@ -3,8 +3,30 @@ import { useTrip, photoUrl } from '../lib/store.jsx'
 import { imgSrc, lines, safeUrl } from '../lib/util.js'
 import { scene } from '../lib/scene.js'
 
+/* Dialogs: focus moves in, stays in while open and goes back on close; Escape closes only the one on top. */
+const open = []
+function useDialog(onClose) {
+  const ref = useRef(null), close = useRef(onClose)
+  useEffect(() => { close.current = onClose })
+  useEffect(() => {
+    const el = ref.current, before = document.activeElement
+    open.push(el); document.body.classList.add('noscroll'); el.focus()
+    const k = (e) => {
+      if (open[open.length - 1] !== el) return
+      if (e.key === 'Escape') { document.activeElement?.blur?.(); close.current() } // blur first: it saves the field being typed in
+      if (e.key !== 'Tab') return
+      const f = [...el.querySelectorAll('a[href], button:not(:disabled), input:not([hidden]), select, textarea')], a = document.activeElement
+      if (!f.length) return
+      if (!el.contains(a) || a === (e.shiftKey ? f[0] : f[f.length - 1]) || (e.shiftKey && a === el)) { e.preventDefault(); (e.shiftKey ? f[f.length - 1] : f[0]).focus() }
+    }
+    addEventListener('keydown', k)
+    return () => { removeEventListener('keydown', k); open.splice(open.indexOf(el), 1); if (!open.length) document.body.classList.remove('noscroll'); before?.isConnected && before.focus({ preventScroll: true }) }
+  }, [])
+  return ref
+}
+
 export function Linkify({ text }) {
-  const parts = String(text ?? '').split(/(https:\/\/[^\s]+)/g)
+  const parts = String(text ?? '').split(/(https:\/\/[^\s]*[^\s.,;:!?)\]])/g) // punctuation after a link is not part of it
   return parts.map((p, i) => i % 2
     ? <a key={i} href={p} target="_blank" rel="noopener noreferrer">{p.replace(/^https:\/\/(www\.)?/, '').replace(/\/$/, '')}</a>
     : <span key={i}>{p}</span>)
@@ -39,15 +61,16 @@ export function PhotoButton({ target, label = 'Aggiungi foto', className = 'btn-
 }
 
 export function Lightbox({ list, index, onClose }) {
-  const [i, setI] = useState(index)
+  const [i, setI] = useState(index), ref = useDialog(onClose)
   useEffect(() => {
-    const k = (e) => { if (e.key === 'Escape') onClose(); if (e.key === 'ArrowRight') setI((x) => (x + 1) % list.length); if (e.key === 'ArrowLeft') setI((x) => (x - 1 + list.length) % list.length) }
+    const k = (e) => { if (e.key === 'ArrowRight') setI((x) => (x + 1) % list.length); if (e.key === 'ArrowLeft') setI((x) => (x - 1 + list.length) % list.length) }
     addEventListener('keydown', k); return () => removeEventListener('keydown', k)
-  }, [list.length, onClose])
-  const p = list[i]; if (!p) return null
+  }, [list.length])
+  useEffect(() => { if (!list[i]) onClose() }) // the photo was deleted by someone else
+  const p = list[i] || {}
   return (
-    <div className="lightbox" role="dialog" aria-modal="true" aria-label="Foto" onClick={(e) => e.target === e.currentTarget && onClose()}>
-      <img src={photoUrl(p.path)} alt={p.cap || p.label || 'Foto'} />
+    <div ref={ref} tabIndex={-1} className="lightbox" role="dialog" aria-modal="true" aria-label="Foto" onClick={(e) => e.target === e.currentTarget && onClose()}>
+      {p.path && <img src={photoUrl(p.path)} alt={p.cap || p.label || 'Foto'} />}
       <p>{[p.cap, p.label, p.by].filter(Boolean).join(' – ')}{list.length > 1 && ` (${i + 1} di ${list.length})`}</p>
       <div className="lb-nav">
         {list.length > 1 && <button onClick={() => setI((i - 1 + list.length) % list.length)} aria-label="Foto precedente">‹</button>}
@@ -84,11 +107,10 @@ export function Field({ f, value, onSave, members }) {
 }
 
 export function Sheet({ title, onClose, children, actions }) {
-  useEffect(() => { const k = (e) => e.key === 'Escape' && onClose(); addEventListener('keydown', k); document.body.classList.add('noscroll')
-    return () => { removeEventListener('keydown', k); document.body.classList.remove('noscroll') } }, [onClose])
+  const ref = useDialog(onClose)
   return (
     <div className="sheet-bg" onClick={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="sheet" role="dialog" aria-modal="true" aria-label={title}>
+      <div ref={ref} tabIndex={-1} className="sheet" role="dialog" aria-modal="true" aria-label={title}>
         <header><h2>{title}</h2><button className="btn" onClick={onClose}>Fatto</button></header>
         <div className="sheet-body">{children}</div>
         {actions && <footer>{actions}</footer>}

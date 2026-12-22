@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useTrip } from '../lib/store.jsx'
 import { daylight, dayPoint, hm, nightWord } from '../lib/sun.js'
-import { fdate, today } from '../lib/util.js'
+import { fdate } from '../lib/util.js'
 
 const LS = { get: (k) => { try { return JSON.parse(localStorage.getItem(k)) } catch { return null } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)) } catch {} } }
 const OVAL = 'https://services.swpc.noaa.gov/images/animations/ovation/north/latest.jpg'
@@ -23,9 +23,10 @@ async function kpForecast() {
   const list = rows.map((x) => [Date.parse(String(x.time_tag).replace(' ', 'T') + (/Z|[+-]\d\d:?\d\d$/.test(x.time_tag) ? '' : 'Z')), +x.kp]).filter(([t, k]) => isFinite(t) && isFinite(k))
   LS.set('isl-kp', { t: Date.now(), list }); return list
 }
+const cloudKey = (lat, lon) => lat.toFixed(2) + ',' + lon.toFixed(2)
 /* Hourly cloud cover for one point, kept for 1 hour. */
 async function clouds(lat, lon) {
-  const key = lat.toFixed(2) + ',' + lon.toFixed(2), c = LS.get('isl-cloud')
+  const key = cloudKey(lat, lon), c = LS.get('isl-cloud')
   if (c?.key === key && Date.now() - c.t < 36e5) return c.h
   const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(3)}&longitude=${lon.toFixed(3)}&hourly=cloud_cover,cloud_cover_low,cloud_cover_high&timezone=GMT&forecast_days=4`)
   if (!r.ok) throw new Error('cloud ' + r.status)
@@ -44,9 +45,10 @@ function verdict(l, kp, cl) {
 
 export default function Aurora() {
   const t = useTrip(), days = t.byCol.days || [], places = t.byCol.places || []
-  const td = today(), i0 = days.findIndex((d) => d.date === td)
+  // Until 6 in the morning (Iceland = UTC) "tonight" is still the night that began yesterday.
+  const td = new Date(Date.now() - 6 * 36e5).toISOString().slice(0, 10), i0 = days.findIndex((d) => d.date === td)
   const pt = i0 >= 0 ? dayPoint(places, i0 + 1) : { lat: 64.1466, lon: -21.9426, name: 'Reykjavík' }
-  const [kp, setKp] = useState(() => LS.get('isl-kp')?.list || null), [cl, setCl] = useState(null), [err, setErr] = useState('')
+  const [kp, setKp] = useState(() => LS.get('isl-kp')?.list || null), [cl, setCl] = useState(() => { const c = LS.get('isl-cloud'); return c?.key === cloudKey(pt.lat, pt.lon) ? c.h : null }), [err, setErr] = useState('')
   const [oval, setOval] = useState(true)
   useEffect(() => {
     let alive = true

@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { Component, useEffect, useRef } from 'react'
 import { BrowserRouter, NavLink, Route, Routes, useLocation } from 'react-router-dom'
 import { TripProvider, useTrip } from './lib/store.jsx'
 import Home from './pages/Home.jsx'
@@ -40,9 +40,25 @@ export const NAV = [
 ]
 const COL_ROUTES = { itinerario: 'days', luoghi: 'places', escursioni: 'hikes', alloggi: 'stays', prenotazioni: 'tasks', spese: 'costs', bagaglio: 'pack', varianti: 'variants', acquisti: 'shop', guida: 'guide', contatti: 'contacts', idee: 'ideas' }
 
+/* A page that breaks shows a message, not a blank screen: menu and the other pages keep working. */
+class PageGuard extends Component {
+  state = { failed: false }
+  static getDerivedStateFromError() { return { failed: true } }
+  render() {
+    return this.state.failed ? <section className="page narrow"><h1>Qualcosa non va</h1><p>Questa pagina non si è aperta. I dati sono al sicuro.</p>
+      <button className="btn" onClick={() => location.reload()}>Ricarica</button></section> : this.props.children
+  }
+}
+
 function Shell() {
   const t = useTrip(), loc = useLocation()
   useEffect(() => { if (!loc.hash) window.scrollTo(0, 0) }, [loc.pathname, loc.hash])
+  const first = useRef(true), name = t.info.name || 'Islanda 2027'
+  useEffect(() => { const n = NAV.find((x) => x.to === loc.pathname && x.to !== '/'); document.title = (n ? n.label + ' – ' : '') + name }, [loc.pathname, name])
+  useEffect(() => { // after a page change the keyboard and screen readers start from the new page
+    if (first.current) { first.current = false; return }
+    if (!loc.hash) document.getElementById('main')?.focus({ preventScroll: true })
+  }, [loc.pathname]) // eslint-disable-line
   if (t.status === 'locked') return <Gate />
   if (t.status === 'loading') return <div className="loading">Carico il piano del viaggio…</div>
   if (t.status === 'error') return <div className="loading">Il piano non si carica. Controlla la connessione e <button className="btn-quiet" onClick={t.reload}>riprova</button></div>
@@ -53,11 +69,11 @@ function Shell() {
       <nav aria-label="Sezioni">{NAV.map((n) => <NavLink key={n.to} to={n.to} end={n.end}>{n.label}</NavLink>)}</nav>
       {t.me && <p className="side-me">Sei {t.me}</p>}
     </aside>
-    <main id="main">
+    <main id="main" tabIndex={-1}>
       {(t.offline || t.pending > 0) && <p className="offline" role="status">{t.offline ? 'Senza rete. ' : 'Invio in corso. '}
         {t.syncedAt ? 'Dati aggiornati al ' + new Date(t.syncedAt).toLocaleString('it-IT', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + '. ' : ''}
         {t.pending > 0 ? (t.pending === 1 ? '1 modifica in attesa di invio.' : t.pending + ' modifiche in attesa di invio.') : ''}</p>}
-      <Routes>
+      <PageGuard key={loc.pathname}><Routes>
         <Route path="/" element={<Home />} />
         {Object.entries(COL_ROUTES).map(([p, c]) => <Route key={p} path={'/' + p} element={<Collection col={c} key={c} />} />)}
         <Route path="/diario" element={<Diary />} />
@@ -67,7 +83,7 @@ function Shell() {
         <Route path="/impostazioni" element={<Settings />} />
         <Route path="/altro" element={<More />} />
         <Route path="*" element={<Home />} />
-      </Routes>
+      </Routes></PageGuard>
     </main>
     <nav className="tabs" aria-label="Sezioni principali">
       {NAV.filter((n) => n.tab).map((n) => <NavLink key={n.to} to={n.to} end={n.end}><Icon d={n.tab} /><span>{n.label}</span></NavLink>)}

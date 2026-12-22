@@ -14,7 +14,7 @@ export function Photos() {
       <PhotoButton className="btn" label="Carica foto" /></header>
     <div className="filters"><input type="search" placeholder="Cerca nelle foto" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Cerca" /></div>
     <div className="gallery">{list.map((p, i) => <figure key={p.id} className="tile">
-      <img src={photoUrl(p.path)} alt={p.cap || p.label || 'Foto'} loading="lazy" onClick={() => setLb(i)} />
+      <button type="button" onClick={() => setLb(i)} aria-label={'Apri la foto ' + (p.cap || p.label || i + 1)}><img src={photoUrl(p.path)} alt="" loading="lazy" /></button>
       <figcaption>
         <input defaultValue={p.cap} placeholder="Scrivi una didascalia" aria-label="Didascalia" onBlur={(e) => e.target.value !== (p.cap || '') && t.caption(p.id, e.target.value)} />
         <span className="note">{[p.label, p.by, fdate(p.day, { day: 'numeric', month: 'short' })].filter(Boolean).join(', ')}</span>
@@ -74,7 +74,7 @@ export function Gate() {
     if (ok === null) setErr('Non riesco a collegarmi. Controlla la connessione e riprova.')
     else if (!ok) setErr('Codice non valido. Controlla di averlo scritto come te l\'hanno mandato, trattino compreso.')
   }
-  return <div className="gate">
+  return <main className="gate">
     <img src="/img/p11.jpg" alt="" className="gate-bg" />
     <form className="gate-card" onSubmit={go}>
       <h1>Islanda 2027</h1>
@@ -84,5 +84,5 @@ export function Gate() {
       {err && <p className="err" role="alert">{err}</p>}
       <button className="btn" disabled={busy || !code.trim()}>{busy ? 'Controllo…' : 'Entra'}</button>
     </form>
-  </div>
+  </main>
 }

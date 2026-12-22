@@ -34,6 +34,7 @@ export function TripProvider({ children }) {
   const [toast, setToast] = useState('')
   const chan = useRef(null)
   const tt = useRef(0)
+  const writes = useRef({ n: 0, busy: 0, again: false }) // a state read while a change was being saved is out of date
 
   const say = useCallback((t) => { setToast(t); clearTimeout(tt.current); tt.current = setTimeout(() => setToast(''), 2600) }, [])
 
@@ -56,12 +57,15 @@ export function TripProvider({ children }) {
   const load = useCallback(async (key = k) => {
     if (!key) return
     if (outbox.get().length && !(await flush(key))) { setOffline(true); return } // never overwrite changes still waiting to be sent
+    const w = writes.current, at = w.n
     const { data, error } = await sb.rpc('get_state', { k: key })
     if (error) {
       if (/codice/.test(error.message)) { LS.set('isl-k', null); setK(null); setStatus('locked'); return }
       if (cached()) { setOffline(true); setStatus('ready') } else setStatus('error')
       return
     }
+    if (w.busy) { w.again = true; return } // the save in progress reloads when it ends
+    if (w.n !== at) return load(key)
     setItems(data.items); setVotes(data.votes); setPhotos(data.photos); setStatus('ready'); setOffline(false)
     const now = Date.now(); setSyncedAt(now); LS.set('isl-sync', String(now))
   }, [k, flush])
@@ -84,7 +88,13 @@ export function TripProvider({ children }) {
     return () => { alive = false; document.removeEventListener('visibilitychange', onFocus); removeEventListener('online', onOnline); removeEventListener('offline', onOffline); clearInterval(iv); chan.current && sb.removeChannel(chan.current); chan.current = null }
   }, [k, load])
 
+  // Runs a change; anything read from the server meanwhile is discarded and read again, so the change never flickers back.
+  const saving = async (job) => {
+    const w = writes.current; w.n++; w.busy++
+    try { return await job() } finally { if (!--w.busy && w.again) { w.again = false; load() } }
+  }
   const queue = (fn, args) => {
+    writes.current.n++
     const q = [...outbox.get(), [fn, args]]
     if (!outbox.set(q)) { // storage full: say so rather than pretend the change is kept
       for (const x of ['isl-route', 'isl-poi', 'isl-meteo']) LS.set(x, null)
@@ -95,13 +105,13 @@ export function TripProvider({ children }) {
     else { setOffline(true); say('Salvato sul telefono: lo invio appena torna la rete') }
     return true
   }
-  const call = async (fn, args, ok) => {
+  const call = (fn, args, ok) => saving(async () => {
     if (!navigator.onLine || outbox.get().length) return queue(fn, args) // keep the order of changes
     const { data, error } = await sb.rpc(fn, { k, ...args })
     if (error && isNet(error)) return queue(fn, args)
     if (error) { say('Non salvato: ' + error.message); load(); return null }
     if (ok) say(ok); ping(); return data ?? true
-  }
+  })
 
   const api = useMemo(() => ({
     async unlock(code, name) {
@@ -115,7 +125,9 @@ export function TripProvider({ children }) {
     },
     async lock() {
       if (outbox.get().length && !(await flush(k))) { say('Ci sono modifiche non ancora inviate: esci quando torna la rete'); return }
-      for (const x of ['isl-k', 'isl-state', 'isl-out', 'isl-sync']) LS.set(x, null); setK(null); setItems([]); setVotes([]); setPhotos([]); setPending(0); setStatus('locked')
+      for (const x of ['isl-k', 'isl-state', 'isl-out', 'isl-sync']) LS.set(x, null)
+      if ('caches' in window) caches.delete('run-v1').catch(() => {}) // the group's photos kept for offline use
+      setK(null); setItems([]); setVotes([]); setPhotos([]); setPending(0); setStatus('locked')
     },
     setMe(n) { LS.set('isl-me', n); setMeState(n) },
     async put(col, id, patch, o) {
@@ -125,15 +137,16 @@ export function TripProvider({ children }) {
     },
     async add(col, data) {
       const o = Math.max(0, ...items.filter((x) => x.col === col).map((x) => x.o)) + 1, id = uid()
-      await api.put(col, id, data, o); return id
+      return (await api.put(col, id, data, o)) === null ? null : id // null: not saved
     },
     async del(col, id) { setItems((xs) => xs.filter((x) => !(x.col === col && x.id === id))); return call('del_item', { p_col: col, p_id: id }, 'Eliminato') },
     async move(col, id, dir) {
       const list = items.filter((x) => x.col === col).sort((a, b) => a.o - b.o), i = list.findIndex((x) => x.id === id), j = i + dir
       if (j < 0 || j >= list.length) return
       const a = list[i], b = list[j]
-      setItems((xs) => xs.map((x) => x.col === col && x.id === a.id ? { ...x, o: b.o } : x.col === col && x.id === b.id ? { ...x, o: a.o } : x))
-      await call('put_item', { p_col: col, p_id: a.id, p_patch: {}, p_o: b.o }); await call('put_item', { p_col: col, p_id: b.id, p_patch: {}, p_o: a.o })
+      const ao = a.o === b.o ? b.o + dir * 0.001 : b.o, bo = a.o // two people adding at once can give two items the same position
+      setItems((xs) => xs.map((x) => x.col === col && x.id === a.id ? { ...x, o: ao } : x.col === col && x.id === b.id ? { ...x, o: bo } : x))
+      await saving(async () => { await call('put_item', { p_col: col, p_id: a.id, p_patch: {}, p_o: ao }); await call('put_item', { p_col: col, p_id: b.id, p_patch: {}, p_o: bo }) })
     },
     async vote(col, item) {
       if (!me) { say('Scegli prima chi sei, in Impostazioni'); return }
@@ -150,14 +163,15 @@ export function TripProvider({ children }) {
         const blob = await shrink(f), path = `${folder}/${uid()}.jpg`
         const { error } = await sb.storage.from('photos').upload(path, blob, { contentType: blob.type || 'image/jpeg' })
         if (error) { say('Foto non caricata: ' + error.message); return }
-        await call('add_photo', { p_path: path, p_col: target.col || '', p_item: target.item || '', p_label: target.label || '', p_by: me || '' })
+        const done = await call('add_photo', { p_path: path, p_col: target.col || '', p_item: target.item || '', p_label: target.label || '', p_by: me || '' })
+        if (done === null) return // call() has already said why
       }
       say(files.length > 1 ? 'Foto caricate' : 'Foto caricata'); load()
     },
     async caption(id, cap) { setPhotos((ps) => ps.map((p) => p.id === id ? { ...p, cap } : p)); return call('set_photo_cap', { p_id: id, p_cap: cap }, 'Salvato') },
     async delPhoto(id) {
       if (!navigator.onLine || outbox.get().length) { say('Per eliminare una foto serve la rete, e prima vanno inviate le modifiche in attesa'); return }
-      const { data: path, error } = await sb.rpc('del_photo', { k, p_id: id })
+      const { data: path, error } = await saving(() => sb.rpc('del_photo', { k, p_id: id }))
       if (error) { say('Foto non eliminata: ' + error.message); return }
       ping()
       if (typeof path === 'string') await sb.storage.from('photos').remove([path])
