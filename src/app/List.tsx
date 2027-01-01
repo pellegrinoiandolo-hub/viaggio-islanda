@@ -1,3 +1,4 @@
+import { useMemo } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { coverOf, DAY_COLORS } from '../core/plan'
 import { useTrip } from '../core/store'
@@ -24,7 +25,8 @@ export function List({ s }: { s: Section }) {
   const set = (k: string, v: string) => setQ((p) => { v ? p.set(k, v) : p.delete(k); return p }, { replace: true })
   const likes = (i: Item) => votes.filter((v) => v.col === s.id && v.item === i.id).length, any = col(s.id).length > 0
   const all = col(s.id).filter((i) => !who || i[s.who!] === who || i[s.who!] === 'Tutti')
-  const groups: [string, Item[]][] = top ? [['', [...all].sort((a, b) => likes(b) - likes(a))]] : split(s, all)
+  const best = useMemo(() => new Map([...col(s.id)].sort((a, b) => likes(b) - likes(a)).map((i, n) => [i.id, n])), [top, col(s.id).length]) // eslint-disable-line react-hooks/exhaustive-deps -- votando, la riga non deve scappare da sotto il dito
+  const groups: [string, Item[]][] = top ? [['', [...all].sort((a, b) => best.get(a.id)! - best.get(b.id)!)]] : split(s, all)
   return <div className="body">
     <header className="head"><h1>{s.title}</h1><AddButton s={s} /></header>
     {s.Head && <s.Head />}

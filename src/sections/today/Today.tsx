@@ -37,7 +37,7 @@ export function Today() {
   return <>
     <Poster cover={t.trip.cover ?? first?.cover} color={t.trip.color ?? first?.color} title={title} sos={p === 'during' ? t.trip.sos : undefined}>{dates && <p>{p === 'during' ? dates : `${t.trip.name}, ${dates}`}</p>}
       <div className="row"><Link className="btn photo" to="../viaggio?g=1">{p === 'after' ? 'Rivedi il viaggio' : 'Guarda il viaggio'}</Link></div></Poster>
-    <div className="body">{p === 'after' && <Memories />}{p === 'before' && <Todo />}{p === 'undated' && <p className="mu">Il viaggio non ha ancora le date. Scrivile nei giorni: qui comparirà quanto manca alla partenza.</p>}
+    <div className="body">{p === 'after' && <Memories />}{p === 'before' && <><Todo /><Progress nights={start && end ? daysTo(end, start) : 0} /></>}{p === 'undated' && <p className="mu">Il viaggio non ha ancora le date. Scrivile nei giorni: qui comparirà quanto manca alla partenza.</p>}
       {p !== 'after' && first && <section><h2>Si comincia da qui</h2><ul className="links"><li><Link to="../viaggio?g=1"><Icon name="route" /><b>{str(first.title) || 'Giorno 1'}</b><span>{fdate(first.date)}</span></Link></li></ul></section>}
       {p !== 'after' && <Travel keys={['flyOut', 'car', 'flyBack']} />}</div>
   </>
@@ -55,6 +55,13 @@ function Memories() {
 function Travel({ keys }: { keys: ('flyOut' | 'flyBack' | 'car')[] }) {
   const i = useTrip().col('trip').find((x) => x.id === 'info'), has = keys.filter((k) => str(i?.[k]))
   return has.length ? <section><h2>Voli e auto</h2><dl>{has.map((k) => <div key={k}><dt>{{ flyOut: 'Andata', flyBack: 'Ritorno', car: 'Auto' }[k]}</dt><dd><Linkify text={str(i![k])} /></dd></div>)}</dl></section> : null
+}
+
+/* Quanto manca: notti prenotate e bagaglio. */
+function Progress({ nights }: { nights: number }) {
+  const { col } = useTrip(), booked = col('stays').filter((x) => x.status === 'Prenotato').reduce((a, x) => a + (Number(x.nights) || 0), 0), pack = col('pack'), got = pack.filter((x) => x.done).length
+  const rows = [nights > 0 && ['../alloggi', 'bed-double', 'Notti prenotate', `${booked} di ${nights}`], pack.length > 0 && ['../bagaglio', 'backpack', 'Bagaglio pronto', `${got} di ${pack.length}`]].filter((x) => x !== false) as [string, 'backpack', string, string][]
+  return rows.length ? <section><h2>A che punto siamo</h2><ul className="links">{rows.map(([to, icon, name, n]) => <li key={to}><Link to={to}><Icon name={icon} /><b>{name}</b> <span>{n}</span></Link></li>)}</ul></section> : null
 }
 
 function Todo() {

@@ -25,12 +25,16 @@ const subscribe = (f: () => void) => { subs.add(f); return () => { subs.delete(f
 export const useStore = () => useSyncExternalStore(subscribe, () => S)
 
 const delivered = new Set<IDBValidKey>() // righe arrivate al server ma che l'archivio non riesce a togliere: non si rimandano
-let writes = 0, busy = 0, join = '', hide = 0, chan: ReturnType<typeof sb.channel> | null = null
+let writes = 0, busy = 0, join = '', hide = 0, ending: (() => void) | undefined, saving: Promise<unknown> = Promise.resolve(), chan: ReturnType<typeof sb.channel> | null = null
 const ping = () => { chan?.send({ type: 'broadcast', event: 'changed', payload: {} }) }
-export function say(text: string, undo?: () => void) {
+/* `end`: cosa fare quando l'Annulla non si può più toccare. */
+export function say(text: string, undo?: () => void, end?: () => void) {
+  settled(); ending = end
   set({ toast: { text, undo } }); clearTimeout(hide)
-  hide = window.setTimeout(() => set({ toast: null }), undo ? 8000 : 3500)
+  hide = window.setTimeout(() => { set({ toast: null }); settled() }, undo ? 8000 : 3500)
 }
+function settled() { const f = ending; ending = undefined; f?.() }
+export function undo() { const f = S.toast?.undo; ending = undefined; say('Ripristinato'); f?.() }
 
 const toTrip = (id: string, d: Record<string, unknown>): Trip => { const pack = packOf(id, d); return { id, name: str(d.name) || id, start: isDate(d.start) ? d.start : undefined, end: isDate(d.end) ? d.end : undefined,
   members: lines(d.members), budget: Number(d.budget) || undefined, rate: Number(d.rate) || undefined, currency: str(d.currency).toUpperCase() || PACKS[pack]?.currency, pack: pack || undefined, archived: !!d.archived,
@@ -51,6 +55,7 @@ function flush() {
       if (r.denied) { lockOut(); return false }
       if (r.later) { set({ pending: rest.length, offline: true }); return false }
       if (!(await outbox.del(c.key))) delivered.add(c.key)
+      if (c.fn === 'del_photo' && r.data) dropFile(r.data)
       if (r.error) { say('Una modifica non è stata salvata: ' + r.error); queueMicrotask(refresh) }
       sent++
     }
@@ -71,6 +76,7 @@ async function read() {
   if (!S.k) return
   const fail = () => set({ offline: true, status: S.status === 'loading' && !S.trips.length ? 'error' : S.status })
   if (!(await flush())) return S.k ? fail() : undefined
+  await saving
   const at = writes, trip = S.trip
   const [ts, st] = await Promise.all([rpc('trips', { k: S.k }), trip ? rpc('trip_state', { k: S.k, p_trip: trip }) : null])
   if (ts.denied || st?.denied) return lockOut()
@@ -127,7 +133,7 @@ export async function boot() {
 
 export async function openTrip(id: string) {
   if (S.trip === id) return
-  clearTimeout(hide)
+  clearTimeout(hide); settled()
   set({ trip: id, box: null, missing: false, toast: null }) // un Annulla rimasto lì agirebbe sul viaggio nuovo
   const c = await kv.get<{ box: Box; at: number }>('state:' + id)
   if (S.trip === id && !S.box && c) set({ box: c.box, syncedAt: c.at })
@@ -175,7 +181,14 @@ async function add(col: string, data: Record<string, unknown>) {
 async function del(col: string, id: string, quiet = false) {
   const row = S.box?.items.find((r) => r.col === col && r.id === id), votes = S.box?.votes.filter((v) => v.col === col && v.item === id) || []
   if (!row || !(await write('trip_del', { p_col: col, p_id: id }, (b) => ({ ...swap(b, col, id, () => null), votes: b.votes.filter((v) => !votes.includes(v)) }))) || quiet) return
-  say('Eliminato', () => { put(col, id, row.data, row.o); votes.forEach((v) => vote(col, id, v.member, true)) })
+  say('Eliminato', () => { put(col, id, row.data, row.o); votes.forEach((v) => vote(col, id, v.member, true)) },
+    col === 'costs' ? () => receipts(id) : undefined)
+}
+/* Gli scontrini di una spesa che non c'è più: nessuna pagina li mostra. Passano dalla coda, e il file se ne va quando il server risponde. */
+async function receipts(item: string) {
+  const mine = S.box?.photos.filter((p) => p.col === 'costs' && p.item === item) ?? []
+  if (!mine.length || !(await outbox.addAll(mine.map((p) => ({ fn: 'del_photo', args: { p_id: p.id } }))))) return
+  set({ pending: S.pending + mine.length }); editPhotos((ps) => ps.filter((p) => !mine.includes(p))); send()
 }
 /* Scambia di posto una voce con la sua vicina nell'elenco dato. */
 function move(col: string, list: Item[], id: string, step: 1 | -1) {
@@ -220,32 +233,35 @@ const store = () => sb.storage.from('photos')
 const within = <T,>(job: Promise<T>) => Promise.race([job, new Promise<never>((_, no) => { setTimeout(no, 90000, new Error('troppo lento')) })])
 const editPhotos = (f: (ps: Box['photos']) => Box['photos']) => { writes++; if (S.box) set({ box: { ...S.box, photos: f(S.box.photos) } }); save() }
 export async function upload(files: File[], { col = '', item = '', label = '' }: Target, step?: (n: number) => void) {
-  const trip = S.trip, k = S.k, failed: string[] = [], folder = await sha256('folder|' + k)
+  const trip = S.trip, k = S.k, failed: string[] = [], unsure: string[] = [], folder = await sha256('folder|' + k)
   for (const [n, f] of files.entries()) {
     step?.(n + 1)
     const pic = await shrink(f), path = `${folder}/${uid()}.jpg`, bad = () => { failed.push(f.name) }
     if (!pic) { bad(); continue }
     try { if ((await within(store().upload(path, pic, { contentType: 'image/jpeg' }))).error) { bad(); continue } } catch { bad(); continue }
     const r = await rpc('trip_photo', { k, p_trip: trip, p_path: path, p_col: col, p_item: item, p_label: label, p_by: S.me })
-    if (r.error) { bad(); if (!r.later) store().remove([path]); continue } // senza risposta la foto può essere stata registrata: il file resta, e la lettura dopo la mostra
+    if (r.later) { unsure.push(f.name); continue } // senza risposta può essere stata registrata: il file resta, e la lettura dopo la mostra
+    if (r.error) { bad(); store().remove([path]); continue }
     if (S.trip === trip) editPhotos((ps) => [{ id: r.data, path, col, item, label, by: S.me, cap: '', day: today() }, ...ps.filter((p) => p.id !== r.data)])
   }
   if (failed.length < files.length) ping()
   refresh()
-  return { ok: files.length - failed.length, failed }
+  return { ok: files.length - failed.length - unsure.length, failed, unsure }
 }
 export async function caption(id: string, cap: string) {
   const was = S.box?.photos.find((p) => p.id === id)?.cap ?? '', put = (cap: string) => editPhotos((ps) => ps.map((p) => (p.id === id ? { ...p, cap } : p)))
   put(cap)
-  const r = await rpc('set_photo_cap', { k: S.k, p_id: id, p_cap: cap })
+  const job = rpc('set_photo_cap', { k: S.k, p_id: id, p_cap: cap }); saving = job // una lettura fatta intanto riporterebbe quella vecchia
+  const r = await job; writes++
   if (r.error) { put(was); say('Didascalia non salvata: «' + cap + '»') } else ping()
 }
 export async function removePhoto(id: string) {
   const r = await rpc('del_photo', { k: S.k, p_id: id })
   if (r.error) return say('Foto non eliminata. Riprova.')
   editPhotos((ps) => ps.filter((p) => p.id !== id)); ping()
-  if (r.data) { store().remove([r.data]).catch(() => {}); caches?.open('foto-v1').then((c) => c.delete(photoUrl(r.data))).catch(() => {}) }
+  if (r.data) dropFile(r.data)
 }
+const dropFile = (path: string) => { store().remove([path]).catch(() => {}); caches?.open('foto-v1').then((c) => c.delete(photoUrl(path))).catch(() => {}) }
 
 const groups = new WeakMap<Row[], Map<string, Item[]>>()
 function byCol(rows: Row[]) {
