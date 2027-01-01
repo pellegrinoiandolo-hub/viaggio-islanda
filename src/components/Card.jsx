@@ -23,12 +23,18 @@ const Lines = ({ t, as = 'ul' }) => { const l = lines(t); if (!l.length) return 
 const Paras = ({ t, cls }) => lines(t).map((s, i) => <p key={i} className={cls}><Linkify text={s} /></p>)
 const More = ({ t, label = 'Approfondisci' }) => lines(t).length > 0 && <details className="more"><summary>{label}</summary><Paras t={t} /></details>
 
-export function DayBody({ d, i, as: H = 'h3' }) {
+/* Number and title of a day; the disc is the one used on the map. */
+export function DayHead({ d, i, as: H = 'h3' }) {
+  return <div className="day-head"><span className="day-n" aria-hidden="true">{i + 1}</span><div>
+    <p className="kicker">{d.date ? <><span className="sr">Giorno {i + 1}, </span>{fdate(d.date, { weekday: 'long', day: 'numeric', month: 'long' })}</> : 'Giorno ' + (i + 1)}</p>
+    <H className="title">{d.title || 'Senza titolo'}</H></div></div>
+}
+
+export function DayBody({ d, i, as }) {
   const t = useTrip(), r = routeLink(d.route)
   const pt = dayPoint(t.byCol.places || [], i + 1), l = daylight(d.date, pt.lat, pt.lon)
   return <>
-    <p className="kicker">Giorno {i + 1}{d.date && ', ' + fdate(d.date, { weekday: 'long', day: 'numeric', month: 'long' })}</p>
-    <H className="title">{d.title || 'Senza titolo'}</H>
+    <DayHead d={d} i={i} as={as} />
     <div className="chips"><Chip k="Notte" v={d.base} /><Chip k="Guida" v={d.drive} /></div>
     {l && <p className="sun"><span>Alba <b>{hm(l.rise)}</b></span><span>Tramonto <b>{hm(l.set)}</b></span><span><b>{Math.floor(l.hours)} h {String(Math.round(l.hours % 1 * 60)).padStart(2, '0')}</b> di luce</span>
       <Link to="/aurora">{l.dark ? 'Buio dalle ' + hm(l.dark[0]) + ' alle ' + hm(l.dark[1]) : 'Niente buio, cielo chiaro tutta notte'}</Link></p>}

@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useTrip } from '../lib/store.jsx'
+import { DayHead } from '../components/Card.jsx'
 import TripMap from '../components/Map.jsx'
 import { POI } from '../lib/poi.js'
-import { dayNum, fdate, lines, variantStops } from '../lib/util.js'
+import { dayNum, lines, variantStops } from '../lib/util.js'
 
 const LAYERS = [['gems', 'Chicche', 'gem'], ['extra', 'Luoghi fuori programma', 'off'], ['trails', 'Partenze dei sentieri', 'trail']]
 const load = () => { try { return JSON.parse(localStorage.getItem('isl-layers')) || null } catch { return null } }
@@ -41,7 +42,7 @@ export default function MapPage() {
     {cur && <div className="panel"><h2 className="panel-title">{cur.v.name}</h2>{cur.v.swap && <p><b>Cambia:</b> {cur.v.swap}</p>}
       <ol>{lines(cur.v.plan).map((l, i) => <li key={i}>{l}</li>)}</ol>
       <p className="links"><Link to={'/varianti#' + cur.v.id}>Pro, contro e voti</Link></p></div>}
-    {!cur && dd && <div className="panel"><h2 className="panel-title">Giorno {day}{dd.date ? ', ' + fdate(dd.date, { weekday: 'long', day: 'numeric', month: 'long' }) : ''}: {dd.title}</h2>
+    {!cur && dd && <div className="panel"><DayHead d={dd} i={day - 1} as="h2" />
       {today.length ? <ul className="plain">{today.map((p) => <li key={p.id}><Link to={'/luoghi#' + p.id}>{p.name}</Link>{p.gem && <span className="badge gem">Chicca</span>}{p.time && <span className="note"> {p.time}</span>}</li>)}</ul> : <p className="note">Nessun luogo con coordinate per questo giorno.</p>}
       <p className="links"><Link to={'/itinerario#' + dd.id}>Programma del giorno</Link></p></div>}
   </section>
