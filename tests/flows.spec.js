@@ -142,6 +142,19 @@ test('meteo: la mattina senza rete restano le previsioni scaricate la sera prima
   await page.getByLabel('Giorno del meteo').selectOption('2'); await expect(page.locator('.meteo')).toContainText('Meteo non disponibile senza rete')
 })
 
+test('strade: chiuse, stati sconosciuti, ricerca e dati vecchi senza rete', async ({ page, context }) => {
+  await page.clock.setFixedTime(new Date('2031-08-01T20:00:00Z')); await page.goto('/strade')
+  const row = (n) => page.locator('.road', { hasText: n })
+  await expect(row('Ultimo tratto per Landmannalaugar')).toContainText('Impraticabile'); await expect(row('Dyrhólaey').first()).toContainText('Chiusa')
+  await expect(row('Sigalda')).toContainText('Mountain vehicles only'); await expect(row('Sigalda').locator('.care')).toHaveCount(1) // a new code is never shown as free
+  await expect(row('Reynisfjara')).toContainText('Nessuna informazione')
+  await expect(row('Hrauneyjar')).toBeHidden(); await page.getByText('1 tratto libero').click(); await expect(row('Hrauneyjar')).toContainText('Libera')
+  await page.getByRole('searchbox').fill('blafell'); await expect(page.locator('.road')).toHaveText([/Kjalvegur.*Ghiaccio, neve spostata dal vento/])
+  await context.route(/dati\/strade/, (r) => r.abort())
+  await page.clock.setFixedTime(new Date('2031-08-02T07:00:00Z')); await page.goto('/strade')
+  await expect(page.locator('#main .meteo-warn')).toContainText(/Dati non aggiornati, di venerdì 1 agosto/); await expect(row('Ultimo tratto per Landmannalaugar')).toContainText('Impraticabile')
+})
+
 test('mappa: tappe, chicche, sentieri, servizi, giorno e variante', async ({ page }) => {
   await page.goto('/mappa')
   const stops = page.locator('.pin:not(.gem):not(.off):not(.trail)')

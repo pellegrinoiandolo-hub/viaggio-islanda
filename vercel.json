@@ -1,6 +1,10 @@
 {
   "rewrites": [
     {
+      "source": "/dati/strade",
+      "destination": "https://gagnaveita.vegagerdin.is/api/faerd2017_1"
+    },
+    {
       "source": "/((?!assets/|img/|icons/|favicon|sw\\.js|manifest\\.webmanifest).*)",
       "destination": "/index.html"
     }

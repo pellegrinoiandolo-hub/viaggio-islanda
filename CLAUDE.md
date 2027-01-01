@@ -47,6 +47,9 @@ Serve sia per pianificare (computer) sia come guida in viaggio (telefono).
   `router.project-osrm.org`, salvato in `localStorage` (`isl-route`). Sotto le tessere c'è la costa da `src/lib/coast.js`, visibile offline.
   La pagina `/mappa` aggiunge chicche, partenze dei sentieri, varianti e i servizi (supermercati, benzina, piscine, bagni) presi da
   OpenStreetMap con Overpass (`overpass-api.de`), salvati in `isl-poi` per 30 giorni.
+- Strade (`/strade`): tratti e stato da Vegagerðin (CC BY 4.0, attribuzione obbligatoria), salvati in `isl-strade`. Il loro server non permette la lettura da altri siti:
+  si chiede `/dati/strade`, che Vercel inoltra (`rewrites` in `vercel.json`; in `npm run dev` il `proxy` di `vite.config.js`; in `preview` non esiste). I tratti mostrati
+  sono in `src/lib/roads.js`. Uno stato non in elenco mostra il testo inglese ufficiale e non va mai dato per libero. Il service worker non salva `/dati/`.
 - Meteo: Open-Meteo (`api.open-meteo.com`), salvato in `isl-meteo` per ogni giorno aperto e per il giorno dopo, scaricato in anticipo: senza rete resta leggibile.
 - Alba, tramonto e buio sono calcolati sul telefono (`src/lib/sun.js`, ora islandese = UTC) per i luoghi di ogni giorno.
 - Aurora (`/aurora`): indice Kp da NOAA (`services.swpc.noaa.gov`, salvato in `isl-kp`), nuvole ora per ora da Open-Meteo (`isl-cloud`),

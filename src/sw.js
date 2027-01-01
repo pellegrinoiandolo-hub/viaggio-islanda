@@ -28,7 +28,7 @@ const timeout = (ms) => new Promise((res) => setTimeout(res, ms))
 
 self.addEventListener('fetch', (e) => {
   const req = e.request, u = new URL(req.url)
-  if (req.method !== 'GET') return
+  if (req.method !== 'GET' || (u.origin === location.origin && u.pathname.startsWith('/dati/'))) return // live data: the page keeps its own copy
   if (req.mode === 'navigate') { // the app's pages: index.html from the network, or the saved one if the network is missing or too slow (one bar in the highlands)
     e.respondWith((async () => {
       const saved = await caches.match('/', { ignoreSearch: true }), net = fetch(req)

@@ -395,6 +395,13 @@ details.more p { font-family: var(--text); margin: 8px 0 }
 .aur-hrs span { display: grid; justify-items: center; gap: 2px; flex: 1 }
 .aur-hrs i { display: block; width: 100%; height: 18px; border-radius: 3px; background: #DDEBEE } /* the whiter, the cloudier */
 .aur-hrs small { font-size: 12px; color: var(--mute) }
+.roads-grid { columns: 2 380px; column-gap: 16px } .roads-grid .panel { break-inside: avoid; margin: 0 0 16px }
+.road { display: flex; gap: 4px 16px; justify-content: space-between; align-items: baseline; position: relative }
+.plain .road.num { padding-left: 52px }
+.road-n { position: absolute; left: 0; color: var(--sea-ink); font-variant-numeric: tabular-nums }
+@media (max-width: 520px) { .road { flex-direction: column } }
+.road-s { font-weight: 600; font-size: 14px; color: var(--mute) } .road-s.ok { color: var(--moss) } .road-s.shut { color: var(--lava) }
+.road-s.care { color: var(--ink); background: var(--warn); border-radius: 4px; padding: 0 8px }
 .aur-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 16px 0 }
 @media (max-width: 800px) { .aur-grid { grid-template-columns: 1fr } }
 .aur-oval { width: 100%; max-width: 520px; border-radius: var(--r); display: block; background: #000 }
