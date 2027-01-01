@@ -2,9 +2,10 @@ import { useMemo, useSyncExternalStore } from 'react'
 import { kv, outbox } from './kv'
 import { forget, takeover } from './legacy'
 import { keepPhotos } from './photos'
-import { keyFor, rpc, sb } from './remote'
+import { keyFor, photoUrl, rpc, sb } from './remote'
 import type { Box, Item, Row, Trip } from './types'
-import { isDate, lines, sha256, str, uid } from './util'
+import { shrink } from './upload'
+import { isDate, lines, sha256, str, today, uid } from './util'
 
 /* Lo stato dell'app, fuori da React. Regole: ogni modifica si vede subito e passa dalla coda; la coda parte in ordine e prima
    di ogni lettura; una lettura cominciata prima di una modifica si butta. */
@@ -170,6 +171,39 @@ async function del(col: string, id: string, quiet = false) {
 function move(col: string, list: Item[], id: string, step: 1 | -1) {
   const i = list.findIndex((x) => x.id === id), a = list[i], b = list[i + step]
   if (a && b) a.o === b.o ? put(col, a.id, {}, b.o + step * 0.001) : (put(col, a.id, {}, b.o), put(col, b.id, {}, a.o)) // due telefoni possono aver dato lo stesso posto
+}
+
+/* ---- foto: passano solo con la rete, non dalla coda ---- */
+export type Target = { col?: string; item?: string; label?: string }
+const store = () => sb.storage.from('photos')
+const within = <T,>(job: Promise<T>) => Promise.race([job, new Promise<never>((_, no) => { setTimeout(no, 90000, new Error('troppo lento')) })])
+const editPhotos = (f: (ps: Box['photos']) => Box['photos']) => { writes++; if (S.box) set({ box: { ...S.box, photos: f(S.box.photos) } }); save() }
+export async function upload(files: File[], { col = '', item = '', label = '' }: Target, step?: (n: number) => void) {
+  const trip = S.trip, k = S.k, failed: string[] = [], folder = await sha256('folder|' + k)
+  for (const [n, f] of files.entries()) {
+    step?.(n + 1)
+    const pic = await shrink(f), path = `${folder}/${uid()}.jpg`, bad = () => { failed.push(f.name) }
+    if (!pic) { bad(); continue }
+    try { if ((await within(store().upload(path, pic, { contentType: 'image/jpeg' }))).error) { bad(); continue } } catch { bad(); continue }
+    const r = await rpc('trip_photo', { k, p_trip: trip, p_path: path, p_col: col, p_item: item, p_label: label, p_by: S.me })
+    if (r.error) { bad(); if (!r.later) store().remove([path]); continue } // senza risposta la foto può essere stata registrata: il file resta, e la lettura dopo la mostra
+    if (S.trip === trip) editPhotos((ps) => [{ id: r.data, path, col, item, label, by: S.me, cap: '', day: today() }, ...ps.filter((p) => p.id !== r.data)])
+  }
+  if (failed.length < files.length) ping()
+  refresh()
+  return { ok: files.length - failed.length, failed }
+}
+export async function caption(id: string, cap: string) {
+  const was = S.box?.photos.find((p) => p.id === id)?.cap ?? '', put = (cap: string) => editPhotos((ps) => ps.map((p) => (p.id === id ? { ...p, cap } : p)))
+  put(cap)
+  const r = await rpc('set_photo_cap', { k: S.k, p_id: id, p_cap: cap })
+  if (r.error) { put(was); say('Didascalia non salvata: «' + cap + '»') } else ping()
+}
+export async function removePhoto(id: string) {
+  const r = await rpc('del_photo', { k: S.k, p_id: id })
+  if (r.error) return say('Foto non eliminata. Riprova.')
+  editPhotos((ps) => ps.filter((p) => p.id !== id)); ping()
+  if (r.data) { store().remove([r.data]).catch(() => {}); caches?.open('foto-v1').then((c) => c.delete(photoUrl(r.data))).catch(() => {}) }
 }
 
 const groups = new WeakMap<Row[], Map<string, Item[]>>()

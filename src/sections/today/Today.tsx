@@ -1,7 +1,10 @@
 import { useRef, type CSSProperties, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
+import { Gallery } from '../../app/Gallery'
 import { Linkify } from '../../app/Linkify'
 import { Tile } from '../../app/Tile'
+import { moveText, settle } from '../../core/costs'
+import { shared } from '../../core/photos'
 import { coverOf, nextStop, plan, stopsOf, type Day } from '../../core/plan'
 import { useDayRoad } from '../../core/route'
 import { useTrip } from '../../core/store'
@@ -32,9 +35,17 @@ export function Today() {
   return <>
     <Poster cover={first?.cover} color={first?.color} title={title} sos={p === 'during'}>{dates && <p>{p === 'during' ? dates : `${t.trip.name}, ${dates}`}</p>}
       <div className="row"><Link className="btn photo" to="../viaggio?g=1">{p === 'after' ? 'Rivedi il viaggio' : 'Guarda il viaggio'}</Link></div></Poster>
-    <div className="body">{p === 'before' && <Todo />}{p === 'undated' && <p className="mu">Il viaggio non ha ancora le date. Scrivile nei giorni: qui comparirà quanto manca alla partenza.</p>}
+    <div className="body">{p === 'after' && <Memories />}{p === 'before' && <Todo />}{p === 'undated' && <p className="mu">Il viaggio non ha ancora le date. Scrivile nei giorni: qui comparirà quanto manca alla partenza.</p>}
       {p !== 'after' && first && <section><h2>Si comincia da qui</h2><ul className="links"><li><Link to="../viaggio?g=1"><Icon name="route" /><b>{str(first.title) || 'Giorno 1'}</b><span>{fdate(first.date)}</span></Link></li></ul></section>}</div>
   </>
+}
+
+/* Dopo il viaggio: i ricordi e i conti ancora aperti. */
+function Memories() {
+  const { col, trip, photos } = useTrip(), { moves, odd } = settle(col('costs'), trip), pics = shared(photos)
+  return <><section><h2>Da rileggere</h2><ul className="links"><li><Link to="../diario?g=1"><Icon name="pencil" /><b>Diario</b><span>{col('diary').length === 1 ? '1 nota' : col('diary').length + ' note'}</span></Link></li></ul></section>
+    {pics.length > 0 && <section><h2>Foto</h2><Gallery photos={pics.slice(0, 6)} /><Link to="../foto">{pics.length === 1 ? 'Apri le foto' : `Tutte le ${pics.length} foto`}</Link></section>}
+    {(moves.length > 0 || odd.length > 0) && <section><h2>Conti da chiudere</h2><ul className="dots">{moves.map((m) => <li key={m[0] + m[1]}>{moveText(m)}</li>)}{odd.length > 0 && <li>{odd.length === 1 ? '1 spesa' : odd.length + ' spese'} da sistemare</li>}</ul><Link to="../spese">Apri le spese</Link></section>}</>
 }
 
 function Todo() {

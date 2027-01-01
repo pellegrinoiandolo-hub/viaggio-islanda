@@ -2,7 +2,7 @@ import type { Section } from '../../core/types'
 import { str } from '../../core/util'
 
 export default {
-  id: 'hikes', space: 'viaggio', order: 3, title: 'Escursioni', one: 'escursione', icon: 'footprints', path: 'escursioni', votes: true,
+  id: 'hikes', space: 'viaggio', order: 3, title: 'Escursioni', one: 'escursione', photos: 'Aggiungi foto', icon: 'footprints', path: 'escursioni', votes: true,
   label: (i) => str(i.name), sub: (i) => [str(i.km) && str(i.km).replace('.', ',') + ' km', str(i.hours), str(i.level)].filter(Boolean).join(', '),
   fields: [
     { k: 'name', label: 'Nome', type: 'text', form: true }, { k: 'area', label: 'Zona', type: 'text' }, { k: 'day', label: 'Giorno', type: 'text' }, { k: 'level', label: 'Difficoltà', type: 'select', options: ['Facile', 'Media', 'Impegnativa'] },

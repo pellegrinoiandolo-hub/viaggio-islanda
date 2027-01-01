@@ -2,7 +2,7 @@ import type { Section } from '../../core/types'
 import { str } from '../../core/util'
 
 export default {
-  id: 'places', space: 'viaggio', order: 2, title: 'Luoghi', one: 'luogo', icon: 'map-pin', path: 'luoghi',
+  id: 'places', space: 'viaggio', order: 2, title: 'Luoghi', one: 'luogo', photos: 'Aggiungi foto', icon: 'map-pin', path: 'luoghi',
   label: (i) => str(i.name), sub: (i) => str(i.at) || str(i.time),
   fields: [
     { k: 'name', label: 'Nome', type: 'text', form: true }, { k: 'area', label: 'Zona', type: 'text' }, { k: 'day', label: 'Giorno', type: 'text' },

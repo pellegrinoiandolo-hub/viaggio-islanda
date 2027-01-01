@@ -13,7 +13,7 @@ export const nextStop = (stops: Stop[]) => stops.find((s) => !s.seen)
 
 /* Foto di una voce: quella del gruppo ("foto:percorso") o quella del sito ("img/file.jpg"). Si disegna con ui/Img. */
 export const coverOf = (col: string, i: Item, photos: Photo[] = []) => {
-  const p = photos.find((x) => x.col === col && x.item === i.id)
+  const p = col !== 'costs' && photos.find((x) => x.col === col && x.item === i.id)
   return p ? 'foto:' + p.path : /^img\/[\w.-]+$/.test(String(i.img || '')) ? String(i.img) : undefined
 }
 /* "Giorno 4" è il quarto dell'elenco, qualunque data abbia. */

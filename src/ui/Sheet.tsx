@@ -7,7 +7,7 @@ export const useLeave = () => useContext(Leave)
 
 /* Finestra: il focus entra, resta dentro e torna dov'era. Fine, Esc, un tocco fuori e il tasto Indietro del telefono la chiudono allo stesso modo:
    aprirla aggiunge un passo alla cronologia e chiuderla lo toglie. Un link al suo interno deve usare `replace`, così prende il posto di quel passo. */
-export function Sheet({ title, onClose, children }: { title: string; onClose(): void; children: ReactNode }) {
+export function Sheet({ title, cls = '', onClose, children }: { title: string; cls?: string; onClose(): void; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null), going = useRef(0), close = useRef(onClose)
   useEffect(() => { close.current = onClose })
   const leave = useRef(() => { if (!going.current) history.back() }).current
@@ -33,7 +33,7 @@ export function Sheet({ title, onClose, children }: { title: string; onClose(): 
   }, [leave])
   return (
     <div className="sheet-bg" onClick={(e) => { if (e.target === e.currentTarget) leave() }}>
-      <div ref={ref} tabIndex={-1} className="sheet" role="dialog" aria-modal="true" aria-label={title}>
+      <div ref={ref} tabIndex={-1} className={'sheet ' + cls} role="dialog" aria-modal="true" aria-label={title}>
         <header><h2>{title}</h2><Button onClick={leave}>Fine</Button></header>
         <div><Leave value={leave}>{children}</Leave></div>
       </div>
