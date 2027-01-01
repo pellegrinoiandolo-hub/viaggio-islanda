@@ -27,7 +27,7 @@ body { margin: 0; background: var(--bg); color: var(--ink); font: 400 16px/1.55 
 body.noscroll { overflow: hidden }
 h1, h2, h3 { font-family: var(--display); font-stretch: 70%; font-weight: 800; line-height: 1; margin: 0; letter-spacing: -.01em; text-wrap: balance }
 h1, h2, h3, .brand, .figure b, .amt, .more a b, .big-link, .sos b { word-spacing: .12em } /* the narrow cut has a tiny space */
-h2.sub { font-size: 1.17em }
+h2.sub { font-size: 18px }
 .amt, .bal b, .figure b, .meteo-t, .sun, .aur-t { font-variant-numeric: tabular-nums }
 a { color: var(--lupine); text-underline-offset: 3px }
 p { margin: .5em 0 }
@@ -163,20 +163,20 @@ main { padding: 0 0 80px }
 .cover.zoom { cursor: zoom-in }
 .cover-open { position: absolute; inset: 0; z-index: 1; width: 100%; border: 0; padding: 0; background: none; cursor: zoom-in; outline-offset: -4px }
 .credit { position: absolute; right: 8px; top: 8px; font-size: 12px; color: #fff; background: rgba(0,0,0,.45); border-radius: 4px; padding: 2px 6px; text-decoration: none; z-index: 2 }
-.count { position: absolute; right: 10px; bottom: 10px; background: rgba(0,0,0,.6); color: #fff; font-size: 14px; font-weight: 700; border-radius: 4px; padding: 4px 8px }
+.count { position: absolute; right: 8px; bottom: 8px; background: rgba(0,0,0,.6); color: #fff; font-size: 14px; font-weight: 700; border-radius: 4px; padding: 4px 8px }
 @media (max-width: 600px) { .card-day .cover { aspect-ratio: 2 / 1 } }
 
 /* rows */
 .rows { display: grid; border-top: 2px solid var(--ink) }
-.row { display: flex; gap: 12px; align-items: flex-start; padding: 16px 4px; border-bottom: 1px solid var(--line); scroll-margin-top: 24px }
+.row { display: flex; gap: 12px; align-items: flex-start; padding: 16px 0; border-bottom: 1px solid var(--line); scroll-margin-top: 24px }
 .row-main > :first-child { text-decoration: line-through transparent; transition: color .2s, text-decoration-color .2s }
 .row.dim .row-main > :first-child { text-decoration-color: currentColor; color: var(--mute) }
-.row .tick { width: 26px; height: 26px; margin-top: 2px; flex: none; accent-color: var(--moss) }
+.row .tick { width: 26px; height: 26px; margin: 2px 0 0; flex: none; accent-color: var(--moss) }
 .row-main { flex: 1; display: grid; gap: 2px }
 .row-main .chips { margin: 6px 0 0 }
 .row .tools { float: none; margin: -6px 0 } /* level with the first line of text */
 @media (max-width: 600px) { /* long texts with two controls: the controls go below */
-  .row:has(.vote) { flex-wrap: wrap } .row:has(.vote) .row-main { flex-basis: 80% } .row:has(.vote) .tools { margin: 0 0 0 45px }
+  .row:has(.vote) { flex-wrap: wrap } .row:has(.vote) .row-main { flex-basis: 80% } .row:has(.vote) .tools { margin: 0 0 0 38px }
 }
 .row-cost { flex: 1; display: flex; justify-content: space-between; gap: 12px; align-items: baseline }
 .row-cost > div:first-child { display: grid }
@@ -190,7 +190,7 @@ main { padding: 0 0 80px }
   .summary.costs { grid-template: auto auto 1fr / minmax(0, 1fr) minmax(0, 1.4fr) }
   .costs .balances { grid-area: 1 / 2 / span 3 }
 }
-.figure { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 16px }
+.figure { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 20px }
 .figure b { display: block; font: 800 38px/1 var(--display); font-stretch: 62% }
 .figure span { color: var(--mute); font-size: 14px }
 .bar { height: 8px; background: var(--line); border-radius: 99px; overflow: hidden; margin-top: 12px }
@@ -211,9 +211,9 @@ main { padding: 0 0 80px }
 @media (max-width: 600px) { .tmap .tmap-box { height: 340px } }
 .tmap.big { position: fixed; inset: 0; z-index: 45; background: var(--bg) }
 .tmap.big .tmap-box { height: 100%; border-radius: 0 }
-.tmap-btn { position: absolute; top: 10px; right: 10px; z-index: 500; min-height: 40px; padding: 0 16px; border: 1px solid var(--line); border-radius: var(--r); background: var(--card); font-weight: 700; cursor: pointer }
-.tmap.big .tmap-btn { top: calc(10px + env(safe-area-inset-top)) }
-.tmap-note { position: absolute; left: 10px; bottom: 22px; z-index: 500; margin: 0; font-size: 12px; background: var(--card); padding: 4px 8px; border-radius: 4px }
+.tmap-btn { position: absolute; top: 12px; right: 12px; z-index: 500; min-height: 40px; padding: 0 16px; border: 1px solid var(--line); border-radius: var(--r); background: var(--card); font-weight: 700; cursor: pointer }
+.tmap.big .tmap-btn { top: calc(12px + env(safe-area-inset-top)) }
+.tmap-note { position: absolute; left: 12px; bottom: 24px; z-index: 500; margin: 0; font-size: 12px; background: var(--card); padding: 4px 8px; border-radius: 4px }
 .leaflet-marker-icon.pin { display: grid; place-items: center; border-radius: 50%; background: #5B4BA6; border: 3px solid #fff; color: #fff; font: 800 14px/1 var(--ui); box-shadow: 0 1px 3px rgba(0,0,0,.35) }
 .pin.on { background: #B23A26 }
 .pin.dim { opacity: .55 }
@@ -266,7 +266,7 @@ main { padding: 0 0 80px }
 .diary-photos img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 4px; display: block }
 .diary-h { font-size: 22px; margin: 24px 0 8px; display: flex; justify-content: space-between; gap: 8px }
 .diary-h span { font-family: var(--ui); font-stretch: 100%; font-size: 18px }
-.diary-note { font-family: var(--text); border-left: 3px solid var(--sea-ink); padding: 2px 0 2px 12px; margin: 12px 0 }
+.diary-note { font-family: var(--text); border-bottom: 1px solid var(--line); padding-bottom: 12px; margin: 12px 0 }
 .diary-note .note { font-family: var(--ui) }
 .diary-add { display: grid; gap: 8px; justify-items: start; margin-top: 12px }
 .diary-cost { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 12px; align-items: baseline; margin: 0; padding: 6px 0; border-bottom: 1px solid var(--line) }
@@ -329,7 +329,7 @@ main { padding: 0 0 80px }
 .page.narrow .panel { margin-bottom: 20px }
 .more-group h2 { font-size: 26px; margin: 28px 0 12px } .more-group + .more-group:not(:has(h2)) { margin-top: 28px }
 .more { display: grid; border-top: 2px solid var(--ink) }
-.more a { display: grid; padding: 16px 4px; border-bottom: 1px solid var(--line); text-decoration: none; color: var(--ink) }
+.more a { display: grid; padding: 16px 0; border-bottom: 1px solid var(--line); text-decoration: none; color: var(--ink) }
 .more a b { font: 800 30px/1 var(--display); font-stretch: 62% }
 .more a span { color: var(--mute); font-size: 14px; margin-top: 4px }
 
@@ -393,7 +393,7 @@ details.more p { font-family: var(--text); margin: 8px 0 }
 .aur-hrs { display: flex; gap: 2px; margin-top: 8px }
 .aur-hrs span { display: grid; justify-items: center; gap: 2px; flex: 1 }
 .aur-hrs i { display: block; width: 100%; height: 18px; border-radius: 3px; background: #DDEBEE } /* the whiter, the cloudier */
-.aur-hrs small { font-size: 11px; color: var(--mute) }
+.aur-hrs small { font-size: 12px; color: var(--mute) }
 .aur-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 16px 0 }
 @media (max-width: 800px) { .aur-grid { grid-template-columns: 1fr } }
 .aur-oval { width: 100%; max-width: 520px; border-radius: var(--r); display: block; background: #000 }
