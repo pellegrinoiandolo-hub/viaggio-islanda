@@ -102,6 +102,13 @@ test('mappa: tappe, chicche, sentieri, servizi, giorno e variante', async ({ pag
   await expect(page).toHaveURL(/v=variants1/); await expect(page.locator('.pin.var')).toHaveCount(2)
 })
 
+test('mappa: la strada si traccia solo quando cambia il percorso', async ({ page }) => {
+  await page.goto('/mappa')
+  const legs = page.locator('path.leg'); await expect(legs).toHaveCount(2)
+  await page.getByRole('button', { name: 'Partenze dei sentieri' }).click(); await expect(page.locator('.pin.trail')).toHaveCount(1); await expect(legs).toHaveCount(0)
+  await page.getByLabel('Giorno', { exact: true }).selectOption('2'); await expect(legs).toHaveCount(1)
+})
+
 test('luoghi: solo chicche', async ({ page }) => {
   await page.goto('/luoghi'); await expect(page.locator('.card')).toHaveCount(5)
   await page.getByLabel('Solo chicche').check(); await expect(page.locator('.card')).toHaveCount(1)

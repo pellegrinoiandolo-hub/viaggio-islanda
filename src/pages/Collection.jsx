@@ -4,7 +4,7 @@ import { useTrip } from '../lib/store.jsx'
 import { COLS } from '../lib/schema.js'
 import Card, { Editor } from '../components/Card.jsx'
 import TripMap from '../components/Map.jsx'
-import { dayNum, eur, today, ymd } from '../lib/util.js'
+import { calm, dayNum, eur, today, ymd } from '../lib/util.js'
 import { exportXlsx, inEur, settle } from '../lib/costs.js'
 
 function Costs({ t }) {
@@ -14,10 +14,10 @@ function Costs({ t }) {
   const b = +t.info.budget || 0, mine = t.me in owed, share = mine ? owed[t.me] : tot / (m.length || 1)
   return <div className="summary costs">
     <div className="figure"><b>{eur(tot)}</b><span>speso in tutto</span></div>
-    <div className="figure"><b>{eur(share)}</b><span>{mine ? 'la tua parte' : 'in media a testa'}{b ? ' su ' + eur(b) : ''}</span>{b > 0 && <div className={'bar' + (share > b ? ' over' : ' data')}><i style={{ width: Math.min(100, share / b * 100) + '%' }} /></div>}</div>
+    <div className="figure"><b>{eur(share)}</b><span>{mine ? 'la tua parte' : 'in media a testa'}{b ? ' su ' + eur(b) : ''}</span>{b > 0 && <div className={'bar' + (share > b ? ' over' : ' data')}><i style={{ scale: Math.min(100, share / b * 100) + '% 1' }} /></div>}</div>
     <div className="panel balances"><h2 className="sub">Saldi</h2>{bal.length ? bal.map(([x, v]) => <div className="bal two" key={x}><span className="bal-who"><span>{x}</span><span className="note">ha pagato {eur(paid[x])}, sua parte {eur(owed[x])}</span></span>{Math.abs(v) < 0.5 ? <b>{eur(0)}</b> : <b className={v > 0 ? 'pos' : 'neg'}>{v > 0 ? '+' : ''}{eur(v)}</b>}</div>) : <p className="note">Aggiungi i partecipanti in Impostazioni.</p>}
       <div className="moves">{moves.length ? moves.map(([a, c, x]) => <p key={a + c}>{a} dà {eur(x)} a {c}</p>) : <p className="note">Siete in pari.</p>}</div></div>
-    <div className="panel"><h2 className="sub">Per categoria</h2>{Object.entries(cats).sort((a, b) => b[1] - a[1]).map(([k, v]) => <div className="bal" key={k}><span>{k}</span><div className="bar data"><i style={{ width: v / cmax * 100 + '%' }} /></div><b>{eur(v)}</b></div>)}{!C.length && <p className="note">Nessuna spesa ancora.</p>}</div>
+    <div className="panel"><h2 className="sub">Per categoria</h2>{Object.entries(cats).sort((a, b) => b[1] - a[1]).map(([k, v]) => <div className="bal" key={k}><span>{k}</span><div className="bar data"><i style={{ scale: v / cmax * 100 + '% 1' }} /></div><b>{eur(v)}</b></div>)}{!C.length && <p className="note">Nessuna spesa ancora.</p>}</div>
   </div>
 }
 
@@ -33,7 +33,7 @@ function Export({ t }) {
 
 function Tasks({ t }) {
   const T = t.byCol.tasks || [], done = T.filter((x) => x.done).length
-  return <div className="summary"><div className="figure"><b>{done} di {T.length}</b><span>cose fatte</span><div className="bar"><i style={{ width: (T.length ? done / T.length * 100 : 0) + '%' }} /></div></div>
+  return <div className="summary"><div className="figure"><b>{done} di {T.length}</b><span>cose fatte</span><div className="bar"><i style={{ scale: (T.length ? done / T.length * 100 : 0) + '% 1' }} /></div></div>
     <div className="figure"><b>{eur(T.reduce((a, x) => a + (+x.cost || 0), 0) / (t.members.length || 1))}</b><span>costo previsto a testa</span></div></div>
 }
 
@@ -42,7 +42,7 @@ export default function Collection({ col }) {
   const [gemOnly, setGemOnly] = useState(false), [q, setQ] = useState(''), [who, setWho] = useState(''), [sort, setSort] = useState(s.sorts?.[0][0] || 'o'), [newId, setNewId] = useState(null)
   const all = t.byCol[col] || []
   const hash = decodeURIComponent(loc.hash.slice(1))
-  useEffect(() => { if (hash) setTimeout(() => document.getElementById(hash)?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 120) }, [hash, all.length])
+  useEffect(() => { if (hash) setTimeout(() => document.getElementById(hash)?.scrollIntoView({ block: 'center', behavior: calm() ? 'auto' : 'smooth' }), 120) }, [hash, all.length])
 
   const rows = useMemo(() => {
     let r = all.map((d) => ({ d, i: all.indexOf(d) }))

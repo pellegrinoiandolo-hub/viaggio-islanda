@@ -53,9 +53,9 @@ export default function Home() {
           <p className="links"><Link to={'/mappa?g=' + (i + 1)}>Sulla mappa</Link><Link to="/luoghi">Tutti i luoghi</Link></p></div>}
         <Weather days={days} places={places.filter((p) => !p.gem)} start={i} />
         <div className="figures">
-          <div className="figure"><b>{done} di {T.length}</b><span>prenotazioni fatte</span><div className="bar"><i style={{ width: (T.length ? done / T.length * 100 : 0) + '%' }} /></div></div>
-          <div className="figure"><b>{bn} di {nights || '?'}</b><span>notti prenotate</span><div className="bar"><i style={{ width: (nights ? Math.min(100, bn / nights * 100) : 0) + '%' }} /></div></div>
-          <div className="figure"><b>{pd} di {P.length}</b><span>cose in valigia</span><div className="bar"><i style={{ width: (P.length ? pd / P.length * 100 : 0) + '%' }} /></div></div>
+          <div className="figure"><b>{done} di {T.length}</b><span>prenotazioni fatte</span><div className="bar"><i style={{ scale: (T.length ? done / T.length * 100 : 0) + '% 1' }} /></div></div>
+          <div className="figure"><b>{bn} di {nights || '?'}</b><span>notti prenotate</span><div className="bar"><i style={{ scale: (nights ? Math.min(100, bn / nights * 100) : 0) + '% 1' }} /></div></div>
+          <div className="figure"><b>{pd} di {P.length}</b><span>cose in valigia</span><div className="bar"><i style={{ scale: (P.length ? pd / P.length * 100 : 0) + '% 1' }} /></div></div>
         </div>
         <div className="panel map-panel"><h2 className="panel-title">Il percorso</h2><TripMap places={places} highlightDay={inTrip ? i + 1 : null} /><p className="note">Il numero è il giorno, i rombi gialli sono le chicche. Tocca un punto per aprire la scheda. <Link to="/mappa">Mappa completa</Link></p></div>
       </div>

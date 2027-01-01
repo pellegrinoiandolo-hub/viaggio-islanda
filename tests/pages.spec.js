@@ -6,6 +6,7 @@ const PAGES = { '/': 'Viaggio di prova', '/itinerario': 'Itinerario', '/luoghi':
 const SCREENS = { 'computer, chiaro': { viewport: { width: 1440, height: 900 }, colorScheme: 'light' }, 'telefono, scuro': { viewport: { width: 375, height: 800 }, isMobile: true, hasTouch: true, colorScheme: 'dark' } }
 
 const check = async (page) => {
+  await page.evaluate(() => Promise.allSettled(document.getAnimations().map((a) => a.finished)))
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 'la pagina esce dai bordi').toBeLessThanOrEqual(0)
   // map pins may be close to each other: the same places are in the lists
   const { violations } = await new AxeBuilder({ page }).exclude('.leaflet-marker-pane').analyze()

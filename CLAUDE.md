@@ -65,6 +65,8 @@ Serve sia per pianificare (computer) sia come guida in viaggio (telefono).
 - Spaziature a multipli di 4 px (2 e 6 solo dentro i controlli); testi piccoli 12, 14, 16, 18 px.
 - Il titolo di un giorno è sempre `DayHead` (`Card.jsx`): numero nel cerchio viola, lo stesso segno della mappa.
 - Finestre (`Sheet`, `Lightbox`): `useDialog` in `ui.jsx` gestisce focus, Tab ed Esc.
+- Movimento: solo per spiegare un cambiamento (strada che si traccia, finestre, spunte, barre), 120-320 ms, curva `--ease`. Con
+  "riduci movimento" restano dissolvenze e colori. Le barre usano `scale`, non `width`. Nelle prove aspettare `document.getAnimations()`.
 - Evitare: maiuscoletto sulle etichette, schede tutte uguali con ombre, emoji come icone.
 
 ## Comandi

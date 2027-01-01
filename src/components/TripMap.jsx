@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import { COAST } from '../lib/coast.js'
-import { dayNum } from '../lib/util.js'
+import { calm, dayNum } from '../lib/util.js'
 import { POI } from '../lib/poi.js'
 
 const LS = { get: (k) => { try { return JSON.parse(localStorage.getItem(k)) } catch { return null } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)) } catch {} } }
@@ -59,7 +59,7 @@ const ll = (d) => [+d.lat, +d.lon]
 /* places: all places; the route joins those with a day, in day order (chicche and places without a day stay off it).
    variant: list of places to route through instead. show: which extra layers are on. */
 export default function TripMap({ places = [], hikes = [], highlightDay, variant, show = {}, tall }) {
-  const nav = useNavigate(), box = useRef(null), map = useRef(null), layer = useRef(null), poiLayer = useRef(null)
+  const nav = useNavigate(), box = useRef(null), map = useRef(null), layer = useRef(null), poiLayer = useRef(null), drawn = useRef('')
   const [big, setBig] = useState(false), [legs, setLegs] = useState(null), [poi, setPoi] = useState(null), [poiErr, setPoiErr] = useState(false)
   const { gems = true, extra = true, trails = false, poi: kinds = [] } = show
   const valid = places.filter(ok)
@@ -103,11 +103,17 @@ export default function TripMap({ places = [], hikes = [], highlightDay, variant
     layer.current?.remove()
     const g = L.layerGroup().addTo(m); layer.current = g
     const lit = (d) => highlightDay && dayNum(d.day) === highlightDay
+    // the road unrolls in travel order when the route or the day changes, not when a layer is switched on
+    const key = sig + highlightDay, fresh = legs && drawn.current !== key, moving = []
+    if (legs) drawn.current = key
     for (let i = 1; i < route.length; i++) {
       const on = !variant && lit(route[i])
       const line = legs?.[i - 1] || [ll(route[i - 1]), ll(route[i])]
-      L.polyline(line, { color: on ? '#B23A26' : variant ? '#20546B' : '#5B4BA6', weight: on ? 5 : 4, opacity: highlightDay && !on ? 0.45 : 0.9, dashArray: legs ? null : '8 7', interactive: false }).addTo(g)
+      const leg = L.polyline(line, { color: on ? '#B23A26' : variant ? '#20546B' : '#5B4BA6', weight: on ? 5 : 4, opacity: highlightDay && !on ? 0.45 : 0.9, dashArray: legs ? null : '8 7', interactive: false }).addTo(g)
+      if (fresh && (on || !highlightDay || variant)) moving.push(leg.getElement())
     }
+    const step = Math.min(900 / moving.length, 300)
+    moving.forEach((p, i) => { p.setAttribute('pathLength', 1); p.style.cssText += `--t:${step}ms;--d:${i * step}ms`; p.classList.add('leg') })
     const pin = (d, cls, html, size, to, tip) => {
       const icon = L.divIcon({ className: 'pin ' + cls, html, iconSize: [size, size] })
       L.marker(ll(d), { icon, title: d.name, alt: d.name, keyboard: true, zIndexOffset: cls.includes('on') ? 500 : cls.includes('gem') ? 100 : 0 })
@@ -144,7 +150,7 @@ export default function TripMap({ places = [], hikes = [], highlightDay, variant
     const m = map.current; if (!m) return
     const focus = highlightDay && !variant ? valid.filter((d) => dayNum(d.day) === highlightDay && (onRoute.has(d.id) || d.gem)) : []
     const fit = (focus.length ? focus : route.length ? route : valid).map(ll)
-    if (fit.length) m.fitBounds(fit, { padding: [36, 36], maxZoom: focus.length ? 10 : 9 })
+    if (fit.length) m.fitBounds(fit, { padding: [36, 36], maxZoom: focus.length ? 10 : 9, ...(calm() && { animate: false }) })
   }, [sig, highlightDay]) // eslint-disable-line
 
   useEffect(() => { // full screen: lets one finger move the map on phones

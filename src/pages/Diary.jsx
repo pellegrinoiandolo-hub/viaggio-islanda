@@ -4,7 +4,7 @@ import { photoUrl, useTrip } from '../lib/store.jsx'
 import { DayHead, Editor } from '../components/Card.jsx'
 import { Lightbox, Linkify, PhotoButton } from '../components/ui.jsx'
 import { inEur } from '../lib/costs.js'
-import { eur, isk, lines, today } from '../lib/util.js'
+import { calm, eur, isk, lines, today } from '../lib/util.js'
 
 /* Photos of a day: those added from the day, plus those uploaded on that date (receipts excluded). */
 const dayPhotos = (d, photos) => photos.filter((p) => p.col !== 'costs' && ((p.col === 'days' && p.item === d.id) || (d.date && p.day === d.date)))
@@ -48,7 +48,7 @@ export default function Diary() {
   const [ed, setEd] = useState(null) // [col, id] being edited
   useEffect(() => {
     const id = decodeURIComponent(loc.hash.slice(1)) || (days.find((d) => d.date === today()) ? 'g-' + days.find((d) => d.date === today()).id : '')
-    if (id) setTimeout(() => document.getElementById(id)?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 150)
+    if (id) setTimeout(() => document.getElementById(id)?.scrollIntoView({ block: 'start', behavior: calm() ? 'auto' : 'smooth' }), 150)
   }, [loc.hash]) // eslint-disable-line
   const item = ed && (t.byCol[ed[0]] || []).find((x) => x.id === ed[1])
   return <section className="page narrow">

@@ -37,6 +37,8 @@ export async function shrink(file) {
 
 /* The places (with coordinates) a variant goes through: each line of `stops` names a place of the Luoghi list (case and accents ignored). */
 const fold = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[ðþæ]/g, (c) => ({ 'ð': 'd', 'þ': 'th', 'æ': 'ae' })[c]).trim()
+export const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches
+
 export function variantStops(v, places) {
   return lines(v?.stops).map((n) => {
     const f = fold(n)
