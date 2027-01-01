@@ -26,7 +26,7 @@ html { -webkit-text-size-adjust: 100%; scroll-padding-top: 24px }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 400 16px/1.55 var(--ui); font-stretch: 100%; overflow-x: clip }
 body.noscroll { overflow: hidden }
 h1, h2, h3 { font-family: var(--display); font-stretch: 70%; font-weight: 800; line-height: 1; margin: 0; letter-spacing: -.01em; text-wrap: balance }
-h1, h2, h3, .brand, .figure b, .amt, .more a b, .big-link, .sos b { word-spacing: .12em } /* the narrow cut has a tiny space */
+h1, h2, h3, .brand, .figure b, .amt, nav .more a b, .big-link, .sos b { word-spacing: .12em } /* the narrow cut has a tiny space */
 h2.sub { font-size: 18px }
 .amt, .bal b, .figure b, .meteo-t, .sun, .aur-t { font-variant-numeric: tabular-nums }
 a { color: var(--lupine); text-underline-offset: 3px }
@@ -60,6 +60,7 @@ button, input, select, textarea { font: inherit; color: inherit }
 .armed { background: var(--lava); color: var(--lupine-ink); border-color: var(--lava) }
 input, select, textarea { width: 100%; font-size: 16px; background: var(--field); border: 1px solid var(--line); border-radius: var(--r); padding: 12px }
 textarea { resize: vertical; font-family: var(--text); line-height: 1.5 }
+::placeholder { color: var(--mute); opacity: 1 } /* the browser grey is too faint on dark fields */
 .fld { display: grid; gap: 4px }
 .fld > span { font-size: 14px; color: var(--mute); font-weight: 600 }
 .fld-w { grid-column: 1 / -1 }
@@ -111,7 +112,7 @@ main { padding: 0 0 80px }
 .group { grid-column: 1 / -1; font-size: 26px; margin: 20px 0 2px; padding-top: 12px; border-top: 2px solid var(--ink) }
 .rows > .group:first-child { margin-top: 0; border-top: 0 } /* the list has its own line */
 .empty { grid-column: 1 / -1; padding: 28px; text-align: center; color: var(--mute); border: 1px dashed var(--line); border-radius: var(--r) }
-.note { color: var(--mute); font-size: 14px }
+.note { max-width: 75ch; color: var(--mute); font-size: 14px }
 .panel { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 20px }
 .panel-title { font-size: 26px; margin-bottom: 12px }
 
@@ -328,10 +329,10 @@ main { padding: 0 0 80px }
 .pill.on { background: var(--lupine); border-color: var(--lupine); color: var(--lupine-ink) }
 .page.narrow .panel { margin-bottom: 20px }
 .more-group h2 { font-size: 26px; margin: 28px 0 12px } .more-group + .more-group:not(:has(h2)) { margin-top: 28px }
-.more { display: grid; border-top: 2px solid var(--ink) }
-.more a { display: grid; padding: 16px 0; border-bottom: 1px solid var(--line); text-decoration: none; color: var(--ink) }
-.more a b { font: 800 30px/1 var(--display); font-stretch: 62% }
-.more a span { color: var(--mute); font-size: 14px; margin-top: 4px }
+nav .more { display: grid; border-top: 2px solid var(--ink) }
+nav .more a { display: grid; padding: 16px 0; border-bottom: 1px solid var(--line); text-decoration: none; color: var(--ink) }
+nav .more a b { font: 800 30px/1 var(--display); font-stretch: 62% }
+nav .more a span { color: var(--mute); font-size: 14px; margin-top: 4px }
 
 /* gate */
 .gate { min-height: 100vh; display: grid; place-items: center; position: relative; padding: 20px }

@@ -25,6 +25,8 @@ Serve sia per pianificare (computer) sia come guida in viaggio (telefono).
   `diary` sono le note del Diario (`day` = id del giorno). Nelle spese `split` è l'elenco di chi divide (vuoto = tutti).
 - `public.votes(col, item, member)`, `public.photos(id, path, col, item, label, by, cap, day)`.
 - Le foto degli utenti sono nel bucket pubblico `photos/<folder>/…`; le foto dei luoghi (Wikimedia Commons) sono in `public/img/`.
+  Ogni file lì dentro viene scaricato per l'uso offline: lato lungo 1200 px, al massimo circa 300 KB, il soggetto al centro (le schede ritagliano in
+  orizzontale). Il nome è l'id della voce; `img` e `credit` si scrivono nei dati solo dopo che il file è online, altrimenti la foto risulta rotta.
 - I campi di ogni lista sono definiti in `src/lib/schema.js`: aggiungere un campo lì basta per poterlo modificare.
 - Le foto con `col = 'costs'` sono scontrini: non compaiono nella galleria. Nel Diario un giorno mostra le sue foto e quelle caricate in quella data (`photos.day`).
 - Il nome scritto all'ingresso passa da `join_member(k, nome)`: prende il posto del primo segnaposto `Amico N` (con voti, spese e
