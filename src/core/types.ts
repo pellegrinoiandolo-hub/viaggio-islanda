@@ -7,7 +7,7 @@ export type Photo = { id: string; path: string; col: string; item: string; label
 export type Row = { col: string; id: string; o: number; data: Record<string, unknown> }
 export type Box = { items: Row[]; votes: Vote[]; photos: Photo[] }
 export type Trip = { id: string; name: string; start?: string; end?: string; members: string[]; budget?: number; rate?: number; currency?: string; pack?: string; archived?: boolean
-  dest?: string; color?: string; cover?: string
+  color?: string; cover?: string // scelti dal gruppo; senza, quelli del primo giorno
   extra?: string[] // le sezioni speciali attive
   sos?: string }
 
@@ -43,7 +43,7 @@ export type Section = {
   sub?(i: Item): string
   tail?(i: Item): string // a destra nella riga
   link?(i: Item, col: (c: string) => Item[]): string // dove si apre una voce, se non ha una scheda
-  special?: true // compare solo nei viaggi che la attivano
+  special?: true | string // compare solo nei viaggi che la attivano; con un nome, si propone solo per quel pacchetto
   keep?: { check(t: Ctx): Promise<Check | null>; get(t: Ctx): Promise<unknown> } // dati suoi da avere senza rete: una riga in Pronti
   page?: ComponentType // senza, usa l'elenco standard
 }

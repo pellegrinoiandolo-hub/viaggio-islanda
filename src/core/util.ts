@@ -9,6 +9,8 @@ export const uid = () => Date.now().toString(36) + Math.random().toString(36).sl
 export const ymd = (d: Date) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0')
 export const today = () => ymd(new Date())
 export const isDate = (v: unknown): v is string => /^\d{4}-\d{2}-\d{2}$/.test(str(v)) && !isNaN(+new Date(str(v) + 'T12:00'))
+/* Il rientro prima della partenza. Con una data sola non si sa. */
+export const backwards = (start: unknown, end: unknown) => isDate(start) && isDate(end) && end < start
 export const fdate = (s: unknown, o: Intl.DateTimeFormatOptions = { weekday: 'long', day: 'numeric', month: 'long' }) => (isDate(s) ? new Date(s + 'T12:00').toLocaleDateString('it-IT', o) : '')
 /* "venerdì 1 agosto, 20:15" */
 export const longTime = (ms: number) => new Date(ms).toLocaleString('it-IT', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })

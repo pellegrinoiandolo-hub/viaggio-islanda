@@ -77,6 +77,22 @@ do $$ begin
   assert jsonb_array_length(public.get_state('prova') -> 'photos') = 2, 'add_photo fuori da Islanda';
 end $$;
 
+-- Sezioni create dal gruppo: stessa sezione e stessa voce in due viaggi, con voti e foto, restano separate
+select public.put_item('prova', 'x-prova', 'v1', '{"name":"Terme"}');
+select public.set_vote('prova', 'x-prova', 'v1', 'Anna', true);
+select public.trip_put('prova', 'lisbona', 'x-prova', 'v1', '{"name":"Fado"}');
+select public.trip_photo('prova', 'lisbona', 'cartella/x.jpg', 'x-prova', 'v1', '', 'Anna');
+do $$ begin
+  assert public.get_state('prova') -> 'items' @> '[{"col":"x-prova","id":"v1","data":{"name":"Terme"}}]', 'x-prova: voce di Islanda';
+  assert not public.get_state('prova') -> 'items' @> '[{"data":{"name":"Fado"}}]', 'x-prova: il sito 1.x vede un altro viaggio';
+  assert not public.get_state('prova') -> 'photos' @> '[{"path":"cartella/x.jpg"}]', 'x-prova: foto di un altro viaggio';
+  assert not public.trip_state('prova', 'lisbona') -> 'votes' @> '[{"col":"x-prova"}]', 'x-prova: voti di un altro viaggio';
+end $$;
+select public.trip_del('prova', 'lisbona', 'x-prova', 'v1');
+do $$ begin
+  assert public.get_state('prova') -> 'votes' @> '[{"col":"x-prova","item":"v1","member":"Anna"}]', 'x-prova: eliminare in un viaggio tocca l''altro';
+end $$;
+
 -- Codice sbagliato o mancante: nessuna funzione risponde. Nome del viaggio non valido: 22023
 do $$ declare q text; code text; bad text; begin
   foreach q in array array[

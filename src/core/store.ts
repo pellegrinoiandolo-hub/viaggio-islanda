@@ -1,12 +1,14 @@
 import { useMemo, useSyncExternalStore } from 'react'
+import { copyRows, type Pick } from './copy'
 import { kv, outbox } from './kv'
 import { extraOf, packOf, PACKS } from './packs'
 import { forget, takeover } from './legacy'
 import { keepPhotos } from './photos'
+import { DAY_COLORS } from './plan'
 import { keyFor, photoUrl, rpc, sb } from './remote'
 import type { Box, Item, Row, Trip } from './types'
 import { shrink } from './upload'
-import { isDate, lines, sha256, str, telOf, today, uid } from './util'
+import { fold, isDate, lines, sha256, str, telOf, today, uid } from './util'
 
 /* Lo stato dell'app, fuori da React. Regole: ogni modifica si vede subito e passa dalla coda; la coda parte in ordine e prima
    di ogni lettura; una lettura cominciata prima di una modifica si butta. */
@@ -32,7 +34,7 @@ export function say(text: string, undo?: () => void) {
 
 const toTrip = (id: string, d: Record<string, unknown>): Trip => { const pack = packOf(id, d); return { id, name: str(d.name) || id, start: isDate(d.start) ? d.start : undefined, end: isDate(d.end) ? d.end : undefined,
   members: lines(d.members), budget: Number(d.budget) || undefined, rate: Number(d.rate) || undefined, currency: str(d.currency).toUpperCase() || PACKS[pack]?.currency, pack: pack || undefined, archived: !!d.archived,
-  dest: str(d.dest) || undefined, color: str(d.color) || undefined, cover: str(d.cover) || undefined, extra: extraOf(pack, d), sos: telOf(d.sos) || '112' } }
+  color: DAY_COLORS.find((c) => c === d.color), cover: /^(foto:[\w/.-]+|img\/[\w.-]+)$/.test(str(d.cover)) ? str(d.cover) : undefined, extra: extraOf(pack, d), sos: telOf(d.sos) || '112' } }
 const save = () => { if (S.trip && S.box) kv.set('state:' + S.trip, { box: S.box, at: S.syncedAt }) }
 
 /* ---- invio ---- */
@@ -149,15 +151,21 @@ async function write(fn: string, args: object, change: (b: Box) => Box) {
       }
     }
   } finally { busy--; writes++ }
-  flush().then((ok) => ok && flush()).then((ok) => { if (!ok && S.k && !S.toast) say('Salvato sul telefono: lo invio appena torna la rete') })
+  send()
   return true
 }
+const send = () => flush().then((ok) => ok && flush()).then((ok) => { if (!ok && S.k && !S.toast) say('Salvato sul telefono: lo invio appena torna la rete') })
+const list = (t: Trip) => { const trips = [...S.trips.filter((x) => x.id !== t.id), t]; set({ trips }); return kv.set('trips', trips) }
+
 const swap = (b: Box, col: string, id: string, f: (r: Row | undefined) => Row | null): Box => {
   const i = b.items.findIndex((r) => r.col === col && r.id === id), r = f(b.items[i])
   return { ...b, items: r ? (i < 0 ? [...b.items, r] : b.items.map((x, j) => (j === i ? r : x))) : b.items.filter((_, j) => j !== i) }
 }
-const put = (col: string, id: string, patch: Record<string, unknown>, o?: number) =>
-  write('trip_put', { p_col: col, p_id: id, p_patch: patch, p_o: o ?? null }, (b) => swap(b, col, id, (r) => ({ col, id, o: o ?? r?.o ?? 0, data: { ...r?.data, ...patch } })))
+async function put(col: string, id: string, patch: Record<string, unknown>, o?: number) {
+  const ok = await write('trip_put', { p_col: col, p_id: id, p_patch: patch, p_o: o ?? null }, (b) => swap(b, col, id, (r) => ({ col, id, o: o ?? r?.o ?? 0, data: { ...r?.data, ...patch } })))
+  if (ok && col === 'trip') { const info = S.box?.items.find((r) => r.col === col && r.id === id); if (info) list(toTrip(S.trip, info.data)) } // l'elenco dei viaggi cambia anche senza rete
+  return ok
+}
 const vote = (col: string, item: string, member: string, on: boolean) =>
   write('trip_vote', { p_col: col, p_item: item, p_member: member, p_on: on }, (b) => ({ ...b, votes: [...b.votes.filter((v) => !(v.col === col && v.item === item && v.member === member)), ...(on ? [{ col, item, member }] : [])] }))
 async function add(col: string, data: Record<string, unknown>) {
@@ -173,6 +181,37 @@ async function del(col: string, id: string, quiet = false) {
 function move(col: string, list: Item[], id: string, step: 1 | -1) {
   const i = list.findIndex((x) => x.id === id), a = list[i], b = list[i + step]
   if (a && b) a.o === b.o ? put(col, a.id, {}, b.o + step * 0.001) : (put(col, a.id, {}, b.o), put(col, b.id, {}, a.o)) // due telefoni possono aver dato lo stesso posto
+}
+
+/* ---- viaggi ---- */
+/* Un viaggio qualsiasi, anche se non è quello aperto. null: non è sul telefono e non c'è rete. */
+export async function boxOf(trip: string): Promise<Box | null> {
+  if (trip === S.trip && S.box) return S.box
+  const r = S.pending ? null : await rpc('trip_state', { k: S.k, p_trip: trip }) // con modifiche in attesa la copia sul telefono è più recente
+  return (r?.data as Box) ?? (await kv.get<{ box: Box }>('state:' + trip))?.box ?? null
+}
+const puts = (trip: string, rows: Row[]) => rows.map((r) => ({ fn: 'trip_put', args: { p_trip: trip, p_col: r.col, p_id: r.id, p_patch: r.data, p_o: r.o } }))
+/* Tutto insieme nella coda, con i dati generali per ultimi: gli altri lo vedono solo quando è intero. */
+export async function createTrip(info: Record<string, unknown>, from?: { box: Box; pick: Pick }): Promise<string | null> {
+  const name = fold(info.name).replace(/[^a-z0-9]+/g, '-').slice(0, 24).replace(/^-|-$/g, '') || 'viaggio', id = `${name}-${Math.random().toString(36).slice(2, 6).padEnd(4, '0')}`
+  const items = [...(from ? copyRows(from.box, from.pick) : []), { col: 'trip', id: 'info', o: 0, data: info }]
+  writes++; busy++
+  try {
+    if (!(await outbox.addAll(puts(id, items)))) { say('Memoria del telefono piena: viaggio non creato'); return null }
+    set({ pending: S.pending + items.length })
+    await Promise.all([list(toTrip(id, info)), kv.set('state:' + id, { box: { items, votes: [], photos: [] }, at: 0 })])
+  } finally { busy--; writes++ }
+  send()
+  return id
+}
+/* Porta una sezione del gruppo in un viaggio che c'è già. */
+export async function copyTo(trip: string, pick: Pick): Promise<boolean> {
+  const rows = copyRows(S.box!, pick)
+  if (!(await outbox.addAll(puts(trip, rows)))) { say('Memoria del telefono piena: sezione non copiata'); return false }
+  const had = await kv.get<{ box: Box; at: number }>('state:' + trip)
+  if (had) await kv.set('state:' + trip, { ...had, box: { ...had.box, items: [...had.box.items, ...rows] } })
+  set({ pending: S.pending + rows.length }); send()
+  return true
 }
 
 /* ---- foto: passano solo con la rete, non dalla coda ---- */

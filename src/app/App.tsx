@@ -1,6 +1,7 @@
 import { Suspense, useEffect } from 'react'
 import { BrowserRouter, Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom'
-import { openTrip, refresh, useStore } from '../core/store'
+import { openTrip, refresh, useStore, useTrip } from '../core/store'
+import { str } from '../core/util'
 import { Button } from '../ui/Button'
 import { Toast } from '../ui/Toast'
 import { Gate } from './Gate'
@@ -31,6 +32,8 @@ const Lost = () => { const { trip } = useParams(); return <Missing what="questa 
 /* L'elenco delle sezioni cambia da viaggio a viaggio, quindi l'indirizzo si risolve qui. */
 function Page() {
   const { section = '', id } = useParams(), list = useSections(), s = list.find((x) => x.path === section), space = SPACES.find((x) => x.id === section)
+  const { col, put } = useTrip(), old = col('sections').find((x) => 'x-' + x.id === section && x.archived)
+  if (old) return <div className="body"><h1>Sezione archiviata</h1><p>«{str(old.title)}» è archiviata: le sue voci ci sono ancora.</p><Button kind="main" onClick={() => put('sections', old.id, { archived: false })}>Riprendi la sezione</Button></div>
   if (!s) return space ? <Navigate replace to={'../' + pathOf(list, space.id)} /> : <Lost />
   if (s.page) return id ? <Lost /> : <Suspense fallback={<p className="wait">Carico…</p>}><s.page /></Suspense>
   return id ? <ItemPage key={s.id} s={s} /> : <List key={s.id} s={s} />

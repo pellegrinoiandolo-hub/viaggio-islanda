@@ -28,6 +28,7 @@ test.describe('si legge e non esce di lato', () => {
   })
   const open = async (page: Page, p: string) => { await page.goto(`/${ISL}/${p}`); await expect(page.getByRole('heading', { level: 1 })).toBeVisible() }
   test('finestra: cerca', async ({ page }) => { await open(page, 'luoghi'); await page.keyboard.press('/'); await page.getByRole('searchbox').fill('citta'); await everywhere(page) })
+  for (const w of ['Nuovo viaggio', 'Sezioni']) test('finestra: ' + w, async ({ page }) => { await open(page, 'luoghi'); await page.locator('.trip').filter({ visible: true }).click(); await page.getByText(w, { exact: true }).click(); if (w === 'Sezioni') await page.getByRole('button', { name: 'Crea una sezione' }).click(); await everywhere(page) })
   test('finestra: aggiungi', async ({ page }) => { await open(page, 'luoghi'); await page.getByRole('button', { name: 'Aggiungi', exact: true }).filter({ visible: true }).click(); await everywhere(page) })
   test('finestra: foto', async ({ page }) => { await open(page, 'foto'); await page.getByRole('button', { name: /^Apri la foto/ }).click(); await everywhere(page) })
   test('finestra: modulo', async ({ page }) => { await open(page, 'spese/costs2'); await page.getByRole('button', { name: 'Modifica', exact: true }).click(); await everywhere(page) })

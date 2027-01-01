@@ -33,6 +33,8 @@ export const outbox = {
   all: async (): Promise<Change[]> => {
     try { const [keys, rows] = await run<any>('outbox', 'readonly', (s) => [s.getAllKeys(), s.getAll()]); return keys.map((key: IDBValidKey, i: number) => ({ key, ...rows[i] })) } catch (e) { if (works) throw e; return [] }
   },
-  add: async (fn: string, args: object) => { try { await run<any>('outbox', 'readwrite', (s) => [s.add({ fn, args })]); return true } catch { return false } },
+  add: (fn: string, args: object) => outbox.addAll([{ fn, args }]),
+  /* Tutte o nessuna. */
+  addAll: async (rows: { fn: string; args: object }[]) => { try { await run<any>('outbox', 'readwrite', (s) => rows.map((r) => s.add(r))); return true } catch { return false } },
   del: async (key: IDBValidKey) => { try { await run<any>('outbox', 'readwrite', (s) => [s.delete(key)]); return true } catch { return false } },
 }

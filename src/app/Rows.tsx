@@ -10,7 +10,7 @@ export function Rows({ s, list }: { s: Section; list: Item[] }) {
   const tick = (i: Item, on: boolean) => { put(s.id, i.id, { done: on }); if (on) say('Segnato: ' + done!.label.toLowerCase(), () => put(s.id, i.id, { done: false })) }
   return <ul className="rows">{list.map((i) => {
     const name = s.label(i) || 'Senza nome', sub = s.sub?.(i), tail = s.tail?.(i), who = votes.filter((v) => v.col === s.id && v.item === i.id).map((v) => v.member), mine = who.includes(me)
-    return <li key={i.id} data-done={i.done ? '' : undefined}>
+    return <li key={i.id} data-done={done && i.done ? '' : undefined}>
       {done && <label className="tick"><input type="checkbox" checked={!!i.done} onChange={(e) => tick(i, e.target.checked)} aria-label={`${done.label}: ${name}`} /></label>}
       <Link to={`../${s.path}/${i.id}`}><b>{name}</b>{sub && <span>{sub}</span>}</Link>
       {tail && <span className="tail">{tail}</span>}

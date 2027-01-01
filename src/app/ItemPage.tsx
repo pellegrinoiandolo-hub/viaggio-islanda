@@ -21,7 +21,7 @@ export function ItemPage({ s }: { s: Section }) {
   const show = s.fields.filter((f) => !f.form && f.k !== 'seen' && f.k !== 'done' && f.k !== 'gem' && str(i[f.k]) && i[f.k] !== false)
   const facts = show.filter((f) => f.type !== 'area' && f.type !== 'url'), texts = show.filter((f) => f.type === 'area'), links = show.filter((f) => f.type === 'url' && safeUrl(i[f.k]))
   const done = s.fields.find((f) => f.k === 'done' || f.k === 'seen')
-  const at = point(i), cover = coverOf(s.id, i, t.photos), n = dayNum(i.day), seen = !!(done && i[done.k])
+  const at = s.fields.some((f) => f.k === 'lat') ? point(i) : null, cover = coverOf(s.id, i, t.photos), n = dayNum(i.day), seen = !!(done && i[done.k])
   const likes = t.votes.filter((v) => v.col === s.id && v.item === id).map((v) => v.member), mine = likes.includes(t.me)
   const own = cover?.startsWith('foto:')
   const kind = s.rows ? 'quiet' : 'ghost'

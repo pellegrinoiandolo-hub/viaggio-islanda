@@ -35,7 +35,7 @@ export function Today() {
   const dates = start && end ? `${fdate(start, { day: 'numeric', month: 'long' })} – ${fdate(end, { day: 'numeric', month: 'long', year: 'numeric' })}` : ''
   const title = p === 'before' ? (n === 1 ? 'Si parte domani' : `Mancano ${n} giorni`) : p === 'after' ? 'Bentornati' : t.trip.name
   return <>
-    <Poster cover={first?.cover} color={first?.color} title={title} sos={p === 'during' ? t.trip.sos : undefined}>{dates && <p>{p === 'during' ? dates : `${t.trip.name}, ${dates}`}</p>}
+    <Poster cover={t.trip.cover ?? first?.cover} color={t.trip.color ?? first?.color} title={title} sos={p === 'during' ? t.trip.sos : undefined}>{dates && <p>{p === 'during' ? dates : `${t.trip.name}, ${dates}`}</p>}
       <div className="row"><Link className="btn photo" to="../viaggio?g=1">{p === 'after' ? 'Rivedi il viaggio' : 'Guarda il viaggio'}</Link></div></Poster>
     <div className="body">{p === 'after' && <Memories />}{p === 'before' && <Todo />}{p === 'undated' && <p className="mu">Il viaggio non ha ancora le date. Scrivile nei giorni: qui comparirà quanto manca alla partenza.</p>}
       {p !== 'after' && first && <section><h2>Si comincia da qui</h2><ul className="links"><li><Link to="../viaggio?g=1"><Icon name="route" /><b>{str(first.title) || 'Giorno 1'}</b><span>{fdate(first.date)}</span></Link></li></ul></section>}
