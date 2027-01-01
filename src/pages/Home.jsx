@@ -10,7 +10,6 @@ import { dayNum, daysTo, eur, fdate, today } from '../lib/util.js'
 const LINKS = [
   ['https://safetravel.is', 'SafeTravel', 'Allerte e piano di viaggio'],
   ['https://en.vedur.is', 'Vedur', 'Meteo ufficiale'],
-  ['https://umferdin.is/en', 'Umferdin', 'Strade aperte e chiuse'],
   ['https://www.re.is/highland-bus/', 'Highland Bus', 'Bus per gli altipiani'],
 ]
 
@@ -49,7 +48,7 @@ export default function Home() {
       <div className="home-main">
         {d && <div className="panel today"><DayBody d={d} i={i} as="h2" bare={inTrip} />
           {inTrip && days[i + 1] && <p className="note">Domani: {days[i + 1].title}{days[i + 1].base ? ', notte a ' + days[i + 1].base : ''}</p>}
-          <p className="links"><Link to="/itinerario">Tutto l'itinerario</Link>{inTrip && <Link to={'/diario#g-' + d.id}>Diario di oggi</Link>}</p></div>}
+          <p className="links"><Link to="/itinerario">Tutto l'itinerario</Link>{inTrip && <Link to="/strade">Stato delle strade</Link>}{inTrip && <Link to={'/diario#g-' + d.id}>Diario di oggi</Link>}</p></div>}
         {inTrip && SOS}
         {gems.length > 0 && <div className="panel"><h2 className="panel-title"><i className="key gem" /> {inTrip ? 'Chicche di oggi' : 'Chicche del primo giorno'}</h2>
           <ul className="plain">{gems.map((p) => <li key={p.id}><Link to={'/luoghi#' + p.id}>{p.name}</Link>{p.time && <span className="note"> {p.time}</span>}</li>)}</ul>
@@ -64,7 +63,7 @@ export default function Home() {
       </div>
       <aside className="home-side">
         {!inTrip && SOS}
-        <div className="panel"><h2 className="panel-title">Link rapidi</h2><div className="quick">{LINKS.map(([h, n, s]) => <a key={h} href={h} target="_blank" rel="noopener noreferrer"><b>{n}</b><span>{s}</span></a>)}</div></div>
+        <div className="panel"><h2 className="panel-title">Link rapidi</h2><div className="quick"><Link to="/strade"><b>Strade</b><span>Aperte e chiuse, adesso</span></Link>{LINKS.map(([h, n, s]) => <a key={h} href={h} target="_blank" rel="noopener noreferrer"><b>{n}</b><span>{s}</span></a>)}</div></div>
         <div className="panel"><h2 className="panel-title">Corone ed euro</h2>
           <div className="conv"><label className="fld"><span>Corone</span><input type="number" inputMode="decimal" value={iskv} onChange={(e) => setCv({ k: 'isk', v: e.target.value })} /></label>
             <label className="fld"><span>Euro</span><input type="number" inputMode="decimal" value={eurv} onChange={(e) => setCv({ k: 'eur', v: e.target.value })} /></label></div>

@@ -64,6 +64,11 @@ async function fake(ctx, server) {
     const n = q.get('latitude').split(',').length
     return json(r, n > 1 ? Array(n).fill(one) : one)
   })
+  await ctx.route(/\/dati\/strade/, (r) => {
+    const seg = (IdButur, FulltNafnButs, AstandYfirbord, AstandLysingEn, more) => ({ IdButur, FulltNafnButs, AstandYfirbord, AstandLysingEn, AstandVidbotaruppl: null, FrkvLysingEn: null, AsthungiLysingEn: null, ...more })
+    return json(r, [seg(1302240037, 'Landmannalaugavegur', 'OFAERT_ANNAD', 'Impassable'), seg(913040037, 'Sigalda - Landmannaleið', 'CODICE_NUOVO', 'Mountain vehicles only'), seg(226070037, 'Þjórsárdalsvegur - Hrauneyjar', 'GREIDFAERT', 'Easily passable'),
+      seg(901410037, 'Dyrhólavegur', 'GREIDFAERT', 'Easily passable', { AstandVidbotaruppl: 'ALLUR_AKSTUR_BANN' }), seg(913130037, 'Kjalvegur: Bláfellsháls', 'HALKA', 'Slippery', { AstandVidbotaruppl: 'SKAFRENNINGUR' })])
+  })
   await ctx.route(/planetary-k-index-forecast/, (r) => {
     const rows = Array.from({ length: 24 }, (_, i) => ({ time_tag: new Date(Date.parse(server.now.slice(0, 10)) + i * 108e5).toISOString().slice(0, 19), kp: 4 }))
     return json(r, server.oldKp ? [['time_tag', 'kp'], ...rows.map((x) => [x.time_tag.replace('T', ' '), String(x.kp)])] : rows)

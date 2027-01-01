@@ -24,5 +24,6 @@ function serviceWorker() {
 const headers = Object.fromEntries(JSON.parse(readFileSync('vercel.json', 'utf8')).headers.find((h) => h.source === '/(.*)').headers.map((h) => [h.key, h.value]))
 
 export default defineConfig({ plugins: [react(), serviceWorker()], preview: { headers },
+  server: { proxy: { '/dati/strade': { target: 'https://gagnaveita.vegagerdin.is', changeOrigin: true, rewrite: () => '/api/faerd2017_1' } } },
   // libraries change rarely: in their own file, an update of the site downloads only the site's code
   build: { rollupOptions: { output: { manualChunks: (id) => (/node_modules\/(react|react-dom|react-router|react-router-dom|scheduler|@supabase)\//.test(id) ? 'vendor' : undefined) } } } })
