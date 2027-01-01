@@ -66,7 +66,7 @@ export const COLS = {
       ['pros', 'A favore', 'area'], ['cons', 'Contro', 'area'], ['stops', 'Tappe sulla mappa (nomi della lista Luoghi, uno per riga)', 'area'], ['src', 'Fonte', 'url', 'w']],
   },
   shop: {
-    path: 'acquisti', title: 'Da comprare', add: 'Aggiungi', rows: true, votes: true, who: 'who', sorts: [['cat', 'Per categoria'], ['o', 'Ordine scelto'], ['v', 'Più votati']],
+    path: 'acquisti', title: 'Da comprare', add: 'Aggiungi cosa da comprare', rows: true, votes: true, who: 'who', sorts: [['cat', 'Per categoria'], ['o', 'Ordine scelto'], ['v', 'Più votati']],
     intro: 'Cosa prendere prima di partire, cosa assaggiare e cosa portare a casa, con dove si trova e quanto costa più o meno.',
     f: [['done', 'Preso', 'chk'], ['item', 'Cosa', 'text', 'w'], ['cat', 'Categoria', 'sel', ['Prima di partire', 'Al supermercato', 'Da assaggiare', 'Ricordi', 'Duty free e tax free']],
       ['where', 'Dove', 'text'], ['price', 'Prezzo indicativo', 'text'], ['who', 'Per chi', 'memall'], ['why', 'Perché, e a cosa stare attenti', 'area'], ['link', 'Link', 'url', 'w']],

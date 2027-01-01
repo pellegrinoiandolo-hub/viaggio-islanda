@@ -14,6 +14,8 @@ const LINKS = [
   ['https://www.re.is/highland-bus/', 'Highland Bus', 'Bus per gli altipiani'],
 ]
 
+const SOS = <a className="sos" href="tel:112"><b>112</b><span>Numero unico per ogni emergenza: ambulanza, polizia, soccorso alpino.</span></a>
+
 export default function Home() {
   const t = useTrip(), days = t.byCol.days || [], places = t.byCol.places || []
   const td = today(), i0 = days.findIndex((d) => d.date === td)
@@ -32,12 +34,12 @@ export default function Home() {
   const eurv = cv.k === 'eur' ? cv.v : cv.v === '' ? '' : (cv.v / t.rate).toFixed(2)
 
   return <section className="page home">
-    {d && <div className="hero">
+    {d && <div className={'hero' + (inTrip ? ' now' : '')}>
       <Cover big photos={photosFor('days', d, i, t.photos, places)} {...dayCover(d, i, places)} seed={d.id} title={d.title} onOpen={() => setLb(0)}>
         <div className="hero-text">
-          <p className="hero-kicker">{inTrip ? 'Oggi' : before ? (left > 1 ? `Mancano ${left} giorni. Si comincia così` : left === 1 ? 'Manca un giorno. Si comincia così' : 'Si comincia così') : 'Il viaggio'}</p>
+          <p className="hero-kicker">{inTrip ? `Oggi, giorno ${i + 1}, ${fdate(d.date, { weekday: 'long', day: 'numeric', month: 'long' })}` : before ? (left > 1 ? `Mancano ${left} giorni. Si comincia così` : left === 1 ? 'Manca un giorno. Si comincia così' : 'Si comincia così') : 'Il viaggio'}</p>
           <h1 className="hero-title">{inTrip ? d.title : (t.info.name || 'Islanda 2027')}</h1>
-          <p className="hero-sub">{t.info.start && t.info.end ? fdate(t.info.start, { day: 'numeric', month: 'long' }) + ' – ' + fdate(t.info.end, { day: 'numeric', month: 'long', year: 'numeric' }) + ', ' : ''}{t.members.length || '?'} persone</p>
+          {!inTrip && <p className="hero-sub">{t.info.start && t.info.end ? fdate(t.info.start, { day: 'numeric', month: 'long' }) + ' – ' + fdate(t.info.end, { day: 'numeric', month: 'long', year: 'numeric' }) + ', ' : ''}{t.members.length || '?'} persone</p>}
         </div>
       </Cover>
     </div>}
@@ -45,22 +47,23 @@ export default function Home() {
 
     <div className="home-grid">
       <div className="home-main">
-        {d && <div className="panel today"><DayBody d={d} i={i} as="h2" />
+        {d && <div className="panel today"><DayBody d={d} i={i} as="h2" bare={inTrip} />
           {inTrip && days[i + 1] && <p className="note">Domani: {days[i + 1].title}{days[i + 1].base ? ', notte a ' + days[i + 1].base : ''}</p>}
           <p className="links"><Link to="/itinerario">Tutto l'itinerario</Link>{inTrip && <Link to={'/diario#g-' + d.id}>Diario di oggi</Link>}</p></div>}
+        {inTrip && SOS}
         {gems.length > 0 && <div className="panel"><h2 className="panel-title"><i className="key gem" /> {inTrip ? 'Chicche di oggi' : 'Chicche del primo giorno'}</h2>
           <ul className="plain">{gems.map((p) => <li key={p.id}><Link to={'/luoghi#' + p.id}>{p.name}</Link>{p.time && <span className="note"> {p.time}</span>}</li>)}</ul>
           <p className="links"><Link to={'/mappa?g=' + (i + 1)}>Sulla mappa</Link><Link to="/luoghi">Tutti i luoghi</Link></p></div>}
         <Weather days={days} places={places.filter((p) => !p.gem)} start={i} />
-        <div className="figures">
+        {before && <div className="figures">
           <div className="figure"><b>{done} di {T.length}</b><span>{T.length && done === T.length ? 'tutto prenotato' : 'prenotazioni fatte'}</span><div className="bar"><i style={{ scale: (T.length ? done / T.length * 100 : 0) + '% 1' }} /></div></div>
           <div className="figure"><b>{bn} di {nights || '?'}</b><span>notti prenotate</span><div className="bar"><i style={{ scale: (nights ? Math.min(100, bn / nights * 100) : 0) + '% 1' }} /></div></div>
           <div className="figure"><b>{pd} di {P.length}</b><span>{P.length && pd === P.length ? 'valigia pronta' : 'cose in valigia'}</span><div className="bar"><i style={{ scale: (P.length ? pd / P.length * 100 : 0) + '% 1' }} /></div></div>
-        </div>
+        </div>}
         <div className="panel map-panel"><h2 className="panel-title">Il percorso</h2><TripMap places={places} highlightDay={inTrip ? i + 1 : null} /><p className="note">Il numero è il giorno, i rombi gialli sono le chicche. Tocca un punto per aprire la scheda. <Link to="/mappa">Mappa completa</Link></p></div>
       </div>
       <aside className="home-side">
-        <div className="sos"><b>112</b><span>Numero unico per ogni emergenza: ambulanza, polizia, soccorso alpino.</span></div>
+        {!inTrip && SOS}
         <div className="panel"><h2 className="panel-title">Link rapidi</h2><div className="quick">{LINKS.map(([h, n, s]) => <a key={h} href={h} target="_blank" rel="noopener noreferrer"><b>{n}</b><span>{s}</span></a>)}</div></div>
         <div className="panel"><h2 className="panel-title">Corone ed euro</h2>
           <div className="conv"><label className="fld"><span>Corone</span><input type="number" inputMode="decimal" value={iskv} onChange={(e) => setCv({ k: 'isk', v: e.target.value })} /></label>

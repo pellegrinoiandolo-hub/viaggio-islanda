@@ -33,6 +33,35 @@ test('spese: divisione, saldi ed Excel', async ({ page }) => {
   expect(file.suggestedFilename()).toBe('Spese Viaggio di prova.xlsx')
 })
 
+test('una voce nuova lasciata vuota sparisce, una scritta resta', async ({ page, server }) => {
+  const n = () => server.state.items.filter((x) => x.col === 'pack').length
+  await page.goto('/bagaglio')
+  const sheet = page.getByRole('dialog', { name: 'Aggiungi oggetto' }), add = page.getByRole('button', { name: 'Aggiungi oggetto' })
+  await add.click(); await expect(sheet).toBeVisible(); await expect.poll(n).toBe(3)
+  await sheet.getByRole('button', { name: 'Fatto' }).click(); await expect(page.locator('.row')).toHaveCount(2); await expect.poll(n).toBe(2)
+  await add.click(); await sheet.getByLabel('Cosa').fill('Borraccia'); await page.keyboard.press('Escape')
+  await expect(sheet).toHaveCount(0); await expect(page.getByRole('checkbox', { name: 'Preso: Borraccia' })).toBeVisible(); await expect.poll(n).toBe(3)
+})
+
+test('eliminare si può annullare, voti compresi', async ({ page, server }) => {
+  server.state.votes = [{ col: 'ideas', item: 'ideas1', member: 'Bruno' }]
+  await page.goto('/idee'); await page.getByRole('button', { name: 'Modifica' }).click()
+  await page.getByRole('button', { name: 'Elimina' }).click(); await page.getByRole('button', { name: /Tocca di nuovo/ }).click()
+  await expect(page.locator('.card')).toHaveCount(0); await expect.poll(() => item(server, 'ideas1')).toBe(undefined); expect(server.state.votes).toEqual([])
+  await page.getByRole('button', { name: 'Annulla' }).click()
+  await expect(page.locator('.card')).toContainText('Voti: Bruno'); await expect.poll(() => server.state.votes.length).toBe(1)
+  expect(item(server, 'ideas1')).toEqual({ text: 'Una idea', by: 'Anna' })
+})
+
+test('in viaggio: oggi, il 112 da toccare e i luoghi del giorno', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2031-08-02T12:00:00Z')); await page.goto('/')
+  await expect(page.locator('h1')).toHaveText('Secondo giorno'); await expect(page.locator('.figures')).toHaveCount(0)
+  await expect(page.locator('a.sos')).toHaveAttribute('href', 'tel:112'); await expect(page.locator('.sos')).toHaveCount(1)
+  await page.goto('/luoghi'); await expect(page.locator('.card .title')).toHaveText(['Cascata', /Canyon segreto/])
+  await page.getByLabel('Giorno').selectOption('Fuori programma'); await expect(page.locator('.card .title')).toHaveText(['Lontano'])
+  await page.goto('/luoghi#places1'); await expect(page.locator('.card')).toHaveCount(5); await expect(page.locator('#places1')).toBeInViewport()
+})
+
 test('una lettura lenta non annulla una spunta appena fatta', async ({ page, server }) => {
   await page.goto('/bagaglio', { waitUntil: 'networkidle' })
   const reads = () => server.calls.filter((c) => c === 'get_state').length, before = reads()

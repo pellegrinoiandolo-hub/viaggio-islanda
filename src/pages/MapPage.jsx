@@ -25,19 +25,19 @@ export default function MapPage() {
 
   return <section className="page">
     <header className="page-head"><div><h1>Mappa</h1>
-      <p className="lede">Le tappe del programma, le chicche lungo la strada, le partenze dei sentieri e i servizi: supermercati, benzina, piscine e bagni. Tocca un punto per aprirne la scheda.</p></div></header>
+      <p className="lede">Tappe, chicche, sentieri e servizi. Tocca un punto per aprirne la scheda.</p></div></header>
     <div className="filters map-filters">
       <select value={cur ? vid : ''} onChange={(e) => set('v', e.target.value)} aria-label="Itinerario da mostrare">
         <option value="">Il programma</option>{withMap.map(({ v }) => <option key={v.id} value={v.id}>Variante: {v.name || 'senza nome'}</option>)}</select>
       {!cur && <select value={day || ''} onChange={(e) => set('g', e.target.value)} aria-label="Giorno">
         <option value="">Tutti i giorni</option>{days.map((d, i) => <option key={d.id} value={i + 1}>Giorno {i + 1}{d.title ? ': ' + d.title : ''}</option>)}</select>}
     </div>
+    <div className="panel map-panel"><TripMap tall places={places} hikes={hikes} show={show} highlightDay={cur ? null : day || null} variant={cur?.stops} /></div>
     <div className="layers" role="group" aria-label="Cosa mostrare">
       {LAYERS.map(([k, l, c]) => <button type="button" key={k} className={'pill sm' + (show[k] ? ' on' : '')} aria-pressed={!!show[k]} onClick={() => flip(k)}><i className={'key ' + c} />{l}</button>)}
       {Object.entries(POI).map(([k, p]) => { const on = (show.poi || []).includes(k)
         return <button type="button" key={k} className={'pill sm' + (on ? ' on' : '')} aria-pressed={on} onClick={() => flipPoi(k)}><i className="key dot" style={{ background: p.color }} />{p.label}</button> })}
     </div>
-    <div className="panel map-panel"><TripMap tall places={places} hikes={hikes} show={show} highlightDay={cur ? null : day || null} variant={cur?.stops} /></div>
     <p className="note">I numeri viola sono i giorni del programma, i rombi gialli le chicche, i quadrati verdi le partenze dei sentieri. Supermercati, distributori, piscine e bagni vengono da OpenStreetMap: possono mancare o essere cambiati, e restano sul telefono per l'uso senza rete dopo averli aperti una volta.</p>
     {cur && <div className="panel"><h2 className="panel-title">{cur.v.name}</h2>{cur.v.swap && <p><b>Cambia:</b> {cur.v.swap}</p>}
       <ol>{lines(cur.v.plan).map((l, i) => <li key={i}>{l}</li>)}</ol>

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { photoUrl, useTrip } from '../lib/store.jsx'
 import { COLS } from '../lib/schema.js'
 import { Chip, Confirm, Cover, Ext, Field, Lightbox, Linkify, PhotoButton, Sheet } from './ui.jsx'
@@ -45,11 +45,11 @@ export function DayHead({ d, i, as: H = 'h3' }) {
     <H className="title">{d.title || 'Senza titolo'}</H></div></div>
 }
 
-export function DayBody({ d, i, as }) {
+export function DayBody({ d, i, as, bare }) { // bare: the title is already in the cover
   const t = useTrip(), r = routeLink(d.route)
   const pt = dayPoint(t.byCol.places || [], i + 1), l = daylight(d.date, pt.lat, pt.lon)
   return <>
-    <DayHead d={d} i={i} as={as} />
+    {!bare && <DayHead d={d} i={i} as={as} />}
     <div className="chips"><Chip k="Notte" v={d.base} /><Chip k="Guida" v={d.drive} /></div>
     {l && <p className="sun"><span>Alba <b>{hm(l.rise)}</b></span><span>Tramonto <b>{hm(l.set)}</b></span><span><b>{Math.floor(l.hours)} h {String(Math.round(l.hours % 1 * 60)).padStart(2, '0')}</b> di luce</span>
       <Link to="/aurora">{l.dark ? 'Buio dalle ' + hm(l.dark[0]) + ' alle ' + hm(l.dark[1]) : 'Niente buio, cielo chiaro tutta notte'}</Link></p>}
@@ -122,7 +122,7 @@ export default function Card({ col, d, i, highlight }) {
   </div>
 
   if (s.rows) return <div id={d.id} className={'row' + (dim ? ' dim' : '') + (highlight ? ' hit' : '')}>
-    {'done' in Object.fromEntries(s.f.map((x) => [x[0], 1])) && <input type="checkbox" className="tick" checked={!!d.done} aria-label="Fatto" onChange={(e) => t.put(col, d.id, { done: e.target.checked }, undefined, e.target.checked && t.byCol[col].every((x) => x.done || x.id === d.id) ? ALL[col] : undefined)} />}
+    {'done' in Object.fromEntries(s.f.map((x) => [x[0], 1])) && <input type="checkbox" className="tick" checked={!!d.done} aria-label={s.f[0][1] + ': ' + (d.item || d.text || 'senza nome')} onChange={(e) => t.put(col, d.id, { done: e.target.checked }, undefined, e.target.checked && t.byCol[col].every((x) => x.done || x.id === d.id) ? ALL[col] : undefined)} />}
     <Body col={col} d={d} i={i} members={t.members} rate={t.rate} places={places} />
     {col === 'costs' && ph.length > 0 && <button className="receipt" onClick={() => setLb(0)} aria-label={'Scontrino di ' + (d.desc || 'questa spesa')}><img src={photoUrl(ph[0].path)} alt="" loading="lazy" /></button>}
     {tools}{edit && <Editor col={col} d={d} onClose={() => setEdit(false)} />}
@@ -131,22 +131,24 @@ export default function Card({ col, d, i, highlight }) {
 
   return <article id={d.id} className={'card' + (dim ? ' dim' : '') + (highlight ? ' hit' : '') + (col === 'days' ? ' card-day' : '')}>
     {s.cover && <Cover photos={ph} {...dc} seed={d.id} title={d.name || d.title} onOpen={() => setLb(0)} />}
-    <div className="card-body">{tools}<Body col={col} d={d} i={i} members={t.members} rate={t.rate} places={places} />
+    <div className="card-body">{col !== 'days' && tools}<Body col={col} d={d} i={i} members={t.members} rate={t.rate} places={places} />
       {vs.length > 0 && <p className="voters">Voti: {vs.map((v) => v.member).join(', ')}</p>}
-      {s.cover && <div className="card-foot"><PhotoButton target={{ col, item: d.id, label: d.name || d.title || '' }} /></div>}
+      {s.cover && <div className="card-foot"><PhotoButton target={{ col, item: d.id, label: d.name || d.title || '' }} />{col === 'days' && tools}</div>}
     </div>
     {edit && <Editor col={col} d={d} onClose={() => setEdit(false)} />}
     {lb != null && <Lightbox list={ph} index={lb} onClose={() => setLb(null)} />}
   </article>
 }
 
-export function Editor({ col, d, onClose }) {
-  const t = useTrip(), s = COLS[col]
-  return <Sheet title={'Modifica: ' + (d.name || d.title || d.text || d.item || d.desc || s.title)} onClose={onClose}
+/* `fresh`: the item was created to be filled in here; closed without writing anything, it goes away. */
+export function Editor({ col, d, onClose, fresh }) {
+  const t = useTrip(), s = COLS[col], first = useRef(d), photo = useRef(false)
+  const close = () => { if (fresh && !photo.current && s.f.every(([k]) => (d[k] ?? '') === (first.current[k] ?? ''))) t.del(col, d.id, true); onClose() }
+  return <Sheet title={fresh ? s.add : 'Modifica: ' + (d.name || d.title || d.text || d.item || d.desc || s.title)} onClose={close}
     actions={<><button className="btn-quiet" onClick={() => t.move(col, d.id, -1)}>Sposta prima</button><button className="btn-quiet" onClick={() => t.move(col, d.id, 1)}>Sposta dopo</button>
       <Confirm label="Elimina" onYes={() => { t.del(col, d.id); onClose() }} /></>}>
     <div className="form">{s.f.map((f) => <Field key={f[0]} f={f} value={d[f[0]]} members={t.members} onSave={(k, v) => t.put(col, d.id, { [k]: v })} />)}
-      {col === 'costs' && <div className="fld fld-w"><span>Scontrino</span><div className="receipts">
+      {col === 'costs' && <div className="fld fld-w"><span>Scontrino</span><div className="receipts" onChange={() => { photo.current = true }}>
         {t.photos.filter((p) => p.col === 'costs' && p.item === d.id).map((p) => <figure key={p.id}><img src={photoUrl(p.path)} alt="Scontrino" /><Confirm label="Togli" onYes={() => t.delPhoto(p.id)} /></figure>)}
         <PhotoButton target={{ col, item: d.id, label: 'Scontrino: ' + (d.desc || 'spesa') }} label="Fotografa lo scontrino" />
       </div></div>}</div>

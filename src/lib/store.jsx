@@ -31,12 +31,12 @@ export function TripProvider({ children }) {
   const [syncedAt, setSyncedAt] = useState(() => +LS.get('isl-sync') || 0)
   const flushing = useRef(null)
   const [join, setJoin] = useState(() => LS.get('isl-join') || '')
-  const [toast, setToast] = useState('')
+  const [toast, setToast] = useState(null) // { t: text, undo }
   const chan = useRef(null)
   const tt = useRef(0)
   const writes = useRef({ n: 0, busy: 0, again: false }) // a state read while a change was being saved is out of date
 
-  const say = useCallback((t) => { setToast(t); clearTimeout(tt.current); tt.current = setTimeout(() => setToast(''), 2600) }, [])
+  const say = useCallback((t, undo) => { setToast({ t, undo }); clearTimeout(tt.current); tt.current = setTimeout(() => setToast(null), undo ? 8000 : 2600) }, [])
 
   const ping = () => chan.current?.send({ type: 'broadcast', event: 'changed', payload: {} })
 
@@ -139,7 +139,16 @@ export function TripProvider({ children }) {
       const o = Math.max(0, ...items.filter((x) => x.col === col).map((x) => x.o)) + 1, id = uid()
       return (await api.put(col, id, data, o)) === null ? null : id // null: not saved
     },
-    async del(col, id) { setItems((xs) => xs.filter((x) => !(x.col === col && x.id === id))); return call('del_item', { p_col: col, p_id: id }, 'Eliminato') },
+    async del(col, id, quiet) {
+      const it = items.find((x) => x.col === col && x.id === id), vs = votes.filter((v) => v.col === col && v.item === id) // the database drops the votes too
+      setItems((xs) => xs.filter((x) => !(x.col === col && x.id === id)))
+      if (await call('del_item', { p_col: col, p_id: id }) === null || quiet || !it) return
+      say('Eliminato', async () => {
+        if (await api.put(col, id, it.data, it.o, 'Ripristinato') === null) return
+        setVotes((xs) => [...xs.filter((v) => !(v.col === col && v.item === id)), ...vs])
+        for (const v of vs) await call('set_vote', { p_col: col, p_item: id, p_member: v.member, p_on: true })
+      })
+    },
     async move(col, id, dir) {
       const list = items.filter((x) => x.col === col).sort((a, b) => a.o - b.o), i = list.findIndex((x) => x.id === id), j = i + dir
       if (j < 0 || j >= list.length) return

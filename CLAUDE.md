@@ -63,7 +63,11 @@ Serve sia per pianificare (computer) sia come guida in viaggio (telefono).
 - Desktop: barra laterale e foto grandi. Mobile: menu in basso con Oggi, Itinerario, Luoghi, Spese, Altro.
 - Testo sopra lupino, muschio e lava: sempre `var(--lupine-ink)` (bianco in chiaro, scuro nel tema scuro), mai `#fff`.
 - Spaziature a multipli di 4 px (2 e 6 solo dentro i controlli); testi piccoli 12, 14, 16, 18 px.
-- Il titolo di un giorno è sempre `DayHead` (`Card.jsx`): numero nel cerchio viola, lo stesso segno della mappa.
+- Il titolo di un giorno è sempre `DayHead` (`Card.jsx`): numero nel cerchio viola, lo stesso segno della mappa. Unica eccezione: Oggi
+  durante il viaggio, dove titolo e data sono già nella foto (`DayBody bare`).
+- Durante il viaggio Oggi mostra subito il programma e poi il 112; i conteggi dei preparativi compaiono solo prima della partenza.
+- Le sezioni stanno in gruppi (`GROUPS` in `App.jsx`), usati dal menu e dalla pagina Altro.
+- Una voce nuova chiusa senza scrivere niente viene eliminata (`Editor fresh`). Ogni eliminazione di una voce si può annullare dal messaggio (`say(testo, undo)`).
 - Finestre (`Sheet`, `Lightbox`): `useDialog` in `ui.jsx` gestisce focus, Tab ed Esc.
 - Movimento: solo per spiegare un cambiamento (strada che si traccia, finestre, spunte, barre), 120-320 ms, curva `--ease`. Con
   "riduci movimento" restano dissolvenze e colori. Le barre usano `scale`, non `width`. Nelle prove aspettare `document.getAnimations()`.

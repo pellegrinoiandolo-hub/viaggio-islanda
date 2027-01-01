@@ -44,6 +44,8 @@ async function fake(ctx, server) {
       const x = S.items.find((i) => i.col === b.p_col && i.id === b.p_id)
       if (x) { Object.assign(x.data, b.p_patch); x.o = b.p_o ?? x.o } else S.items.push({ col: b.p_col, id: b.p_id, o: b.p_o ?? 0, data: b.p_patch })
     }
+    if (fn === 'del_item') { S.items = S.items.filter((i) => !(i.col === b.p_col && i.id === b.p_id)); S.votes = S.votes.filter((v) => !(v.col === b.p_col && v.item === b.p_id)) }
+    if (fn === 'set_vote') { S.votes = S.votes.filter((v) => !(v.col === b.p_col && v.item === b.p_item && v.member === b.p_member)); if (b.p_on) S.votes.push({ col: b.p_col, item: b.p_item, member: b.p_member }) }
     if (fn === 'join_member') { const info = S.items.find((x) => x.id === 'info').data; info.members = info.members.replace('Amico 3', b.p_name); return json(r, b.p_name) }
     return json(r, true)
   })

@@ -41,12 +41,15 @@ export default function Collection({ col }) {
   const t = useTrip(), s = COLS[col], loc = useLocation()
   const [gemOnly, setGemOnly] = useState(false), [q, setQ] = useState(''), [who, setWho] = useState(''), [sort, setSort] = useState(s.sorts?.[0][0] || 'o'), [newId, setNewId] = useState(null)
   const all = t.byCol[col] || []
-  const hash = decodeURIComponent(loc.hash.slice(1))
+  const hash = decodeURIComponent(loc.hash.slice(1)), days = (col === 'places' && t.byCol.days) || []
+  const [day, setDay] = useState(() => days.findIndex((d) => d.date === today()) + 1) // during the trip start from today; 0: every day, 99: none
+  useEffect(() => { if (hash) setDay(0) }, [hash]) // a link to a place shows it, whatever its day
   useEffect(() => { if (hash) setTimeout(() => document.getElementById(hash)?.scrollIntoView({ block: 'center', behavior: calm() ? 'auto' : 'smooth' }), 120) }, [hash, all.length])
 
   const rows = useMemo(() => {
     let r = all.map((d) => ({ d, i: all.indexOf(d) }))
     if (who && s.who) r = r.filter(({ d }) => d[s.who] === who || d[s.who] === 'Tutti')
+    if (day) r = r.filter(({ d }) => dayNum(d.day) === day)
     if (gemOnly) r = r.filter(({ d }) => d.gem)
     const ql = q.trim().toLowerCase(); if (ql) r = r.filter(({ d }) => JSON.stringify(d).toLowerCase().includes(ql))
     const nv = (id) => t.votes.filter((v) => v.col === col && v.item === id).length
@@ -57,13 +60,14 @@ export default function Collection({ col }) {
       r.sort((a, b) => (opts ? rank(a.d[sort]) - rank(b.d[sort]) : 0) || String(a.d[sort] || '~').localeCompare(String(b.d[sort] || '~')) || a.d.o - b.d.o)
     }
     return r
-  }, [all, q, who, sort, t.votes, col, s.who, gemOnly])
+  }, [all, q, who, sort, t.votes, col, s.who, gemOnly, day])
   const group = ['cat', 'area', 'day'].includes(sort) ? sort : null
 
   async function add() {
     const d = {}
     if (col === 'days') { const l = [...all].reverse().find((x) => x.date); if (l) { const dt = new Date(l.date + 'T12:00'); dt.setDate(dt.getDate() + 1); d.date = ymd(dt) } }
     if (col === 'stays') d.status = 'Idea'; if (col === 'pack') d.who = 'Tutti'; if (col === 'shop') { d.who = 'Tutti'; d.cat = 'Prima di partire' } if (col === 'costs') { d.cur = 'EUR'; d.date = today(); if (t.me) d.payer = t.me } if (col === 'ideas' && t.me) d.by = t.me
+    if (day && day < 99) d.day = 'Giorno ' + day // otherwise the filter would hide it
     setNewId(await t.add(col, d))
   }
   const newItem = newId && all.find((x) => x.id === newId)
@@ -74,10 +78,11 @@ export default function Collection({ col }) {
       <button className="btn" onClick={add}>{s.add}</button>
     </header>
     {col === 'costs' && <Costs t={t} />}{col === 'tasks' && <Tasks t={t} />}
-    {col === 'places' && <div className="panel map-panel"><TripMap places={all} /><p className="note">Numeri: le tappe dei giorni. Rombi gialli: le chicche. <Link to="/mappa">Mappa completa con sentieri e servizi</Link></p></div>}
+    {col === 'places' && <div className="panel map-panel"><TripMap places={all} highlightDay={day && day < 99 ? day : null} /><p className="note">Numeri: le tappe dei giorni. Rombi gialli: le chicche. <Link to="/mappa">Mappa completa con sentieri e servizi</Link></p></div>}
     <div className="filters">
       <input type="search" placeholder="Cerca" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Cerca" />
       {s.who && <select value={who} onChange={(e) => setWho(e.target.value)} aria-label="Filtra per persona"><option value="">Tutti</option>{t.members.map((m) => <option key={m}>{m}</option>)}</select>}
+      {days.length > 0 && <select className="day-pick" value={day} onChange={(e) => setDay(+e.target.value)} aria-label="Giorno"><option value={0}>Tutti i giorni</option>{days.map((d, i) => <option key={d.id} value={i + 1}>Giorno {i + 1}{d.title ? ': ' + d.title : ''}</option>)}<option value={99}>Fuori programma</option></select>}
       {col === 'places' && <label className="chk-inline"><input type="checkbox" checked={gemOnly} onChange={(e) => setGemOnly(e.target.checked)} /> Solo chicche</label>}
       {s.sorts && <select value={sort} onChange={(e) => setSort(e.target.value)} aria-label="Ordina">{s.sorts.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>}
       {col === 'costs' && all.length > 0 && <Export t={t} />}
@@ -88,9 +93,9 @@ export default function Collection({ col }) {
         const g = group ? (d[group] || (group === 'day' ? 'Senza giorno' : 'Altro')) : null, head = g !== null && g !== last; last = g
         return <FragmentWithHead key={d.id} head={head ? g : null}><Card col={col} d={d} i={i} highlight={hash === d.id} /></FragmentWithHead>
       })}
-      {!rows.length && <div className="empty">{q ? 'Nessun risultato per questa ricerca.' : who ? 'Niente per questa persona.' : 'Ancora vuoto. Aggiungi la prima voce con il pulsante qui sopra.'}</div>}
+      {!rows.length && <div className="empty">{q ? 'Nessun risultato per questa ricerca.' : who ? 'Niente per questa persona.' : day || gemOnly ? 'Nessun luogo con questi filtri.' : 'Ancora vuoto. Aggiungi la prima voce con il pulsante qui sopra.'}</div>}
     </div>
-    {newItem && <Editor col={col} d={newItem} onClose={() => setNewId(null)} />}
+    {newItem && <Editor col={col} d={newItem} fresh onClose={() => setNewId(null)} />}
   </section>
 }
 const FragmentWithHead = ({ head, children }) => <>{head && <h2 className="group">{head}</h2>}{children}</>

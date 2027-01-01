@@ -126,4 +126,4 @@ export function Confirm({ label, onYes, className = 'btn-quiet danger' }) {
   return <button type="button" className={className + (arm ? ' armed' : '')} onClick={() => arm ? onYes() : setArm(true)}>{arm ? 'Tocca di nuovo per confermare' : label}</button>
 }
 
-export function Toast() { const { toast } = useTrip(); return <div className={'toast' + (toast ? ' on' : '')} role="status" aria-live="polite">{toast}</div> }
+export function Toast() { const { toast, say } = useTrip(); return <div className={'toast' + (toast ? ' on' : '')} role="status" aria-live="polite">{toast?.t}{toast?.undo && <button onClick={() => { say('Ripristino…'); toast.undo() }}>Annulla</button>}</div> }
