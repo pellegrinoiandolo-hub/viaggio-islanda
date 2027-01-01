@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ask, forecast, savedForecast } from '../components/Weather.jsx'
+import { cloudKey, loadClouds, nightsAhead, savedClouds } from '../lib/clouds.js'
 import { loadRoads, savedRoads } from '../lib/roads.js'
 import { photoUrl, useTrip } from '../lib/store.jsx'
 import { dayNum } from '../lib/util.js'
@@ -28,12 +29,14 @@ async function inspect({ days, places, photos, pending, syncedAt }) {
   const byDay = days.map((_, i) => ({ n: i + 1, ps: places.filter((p) => dayNum(p.day) === i + 1 && placed(p)) })).filter((x) => x.ps.length)
   const blank = byDay.filter((x) => !x.ps.every((p) => ZOOMS.some((z) => T.has(tile(p, z))))).map((x) => x.n)
   const fc = forecasts(days, places), met = fc.filter((q) => fresh(savedForecast(q.key)?.at)).length
+  const nights = nightsAhead(days, places), cl = savedClouds(), cloudy = fresh(cl?.t) ? nights.filter((n) => cl.by[cloudKey(n.p)]).length : 0
   const roads = savedRoads()
   return [
     { name: 'App e foto dei luoghi', ok: app.length > 0, text: app.length ? 'Le pagine e le foto dei luoghi sono sul telefono.' : 'Lasciate aperta questa pagina qualche minuto con il wifi.' },
     { name: 'Piano del viaggio', ok: !pending && fresh(syncedAt), text: pending ? (pending === 1 ? '1 modifica ancora da inviare.' : pending + ' modifiche ancora da inviare.') : syncedAt ? 'Aggiornato ' + when(syncedAt) + '.' : 'Mai scaricato.' },
     { name: 'Foto del gruppo', ok: pics === photos.length, text: photos.length ? `${pics} su ${photos.length} sul telefono.` : 'Nessuna foto caricata per ora.' },
     { name: 'Meteo', ok: fc.length ? met === fc.length : null, state: fc.length ? '' : 'Non ancora', text: fc.length ? `Previsioni recenti per ${met} giorni su ${fc.length}.` : 'Le previsioni arrivano circa due settimane prima.' },
+    { name: 'Nuvole per l\'aurora', ok: nights.length ? cloudy === nights.length : null, state: nights.length ? '' : 'Non ancora', text: nights.length ? `Previsioni recenti per ${cloudy} notti su ${nights.length}.` : 'Le previsioni arrivano circa due settimane prima.' },
     { name: 'Strade', ok: !!roads && fresh(roads.of), text: roads ? 'Stato di ' + when(roads.of) + '.' : 'Mai scaricate.' },
     { name: 'Mappa', ok: !blank.length, map: blank[0], text: blank.length ? 'Da aprire con il wifi, ingrandendo intorno alle tappe: ' + (blank.length === 1 ? 'giorno ' : 'giorni ') + blank.join(', ') + '.' : 'Le zone di tutte le tappe sono sul telefono.' },
   ]
@@ -54,7 +57,7 @@ export default function Ready() {
     const have = new Set(await urls((n) => n === 'run-v1')), left = photos.map((p) => photoUrl(p.path)).filter((u) => !have.has(u))
     const pictures = async () => { while (left.length) await Promise.all(left.splice(0, 6).map((u) => fetch(u).then((r) => { if (!r.ok) throw new Error('foto ' + r.status) }))) } // the service worker keeps them
     const weather = async () => { for (const q of forecasts(days || [], (all || []).filter((p) => !p.gem))) await forecast(q) }
-    const done = await Promise.allSettled([t.reload(), pictures(), weather(), loadRoads()])
+    const done = await Promise.allSettled([t.reload(), pictures(), weather(), loadClouds(nightsAhead(days || [], all || []).map((n) => n.p)), loadRoads()])
     setFailed(done.some((x) => x.status === 'rejected')); await look(); setBusy(false)
   }
 

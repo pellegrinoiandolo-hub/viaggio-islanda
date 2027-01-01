@@ -414,6 +414,7 @@ details.more p { font-family: var(--text); margin: 8px 0 }
 @media (max-width: 600px) {
   .aur-t thead { display: none }
   .aur-t tr { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px 8px; padding: 12px 0; border-bottom: 1px solid var(--line) }
+  .aur-t.four tr { grid-template-columns: 1fr 1fr 1.8fr 1fr }
   .aur-t td { border: 0; padding: 0; white-space: normal }
   .aur-t td:first-child, .aur-t .aur-w { grid-column: 1 / -1; min-width: 0 }
   .aur-t .aur-w { color: var(--mute); font-size: 14px }
