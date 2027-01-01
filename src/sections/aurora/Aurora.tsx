@@ -14,10 +14,13 @@ const rises = (l: Light | null) => (!l ? '' : l.hours === 24 ? 'Il sole non tram
 export default function Aurora() {
   const t = useTrip(), days = t.col('days'), places = t.col('places'), { offline } = useStore(), at = spotOn(t)
   const [kp, setKp] = useState<Kp>(), [cl, setCl] = useState<Record<string, Clouds>>({}), [bad, setBad] = useState(false), [oval, setOval] = useState(true)
-  const first = spotOf(places, -1), zone = (s: Spot | null) => (s && cl[cloudKey(s)]?.zone) || '', now = tonight(at, zone(first))
+  const first = spotOf(places, -1), far = (a: Spot, b: Spot) => Math.hypot(a.at[0] - b.at[0], a.at[1] - b.at[1])
+  const known: Spot[] = [] // i posti di cui si sa il fuso: gli altri prendono quello del più vicino
+  const zone = (s: Spot | null) => (s && (cl[cloudKey(s)]?.zone || cl[cloudKey([...known].sort((a, b) => far(a, s) - far(b, s))[0] ?? s)]?.zone)) || '', now = tonight(at, zone(first))
   const soon = [0, 1, 2].map((n) => nextDay(now, n)).flatMap((day) => { const s = at(day); return s ? [{ day, s }] : [] })
   const trip = days.flatMap((d, i) => { const s = spotOf(places, i); return s && isDate(d.date) ? [{ d, i, s, day: d.date }] : [] })
   const spots = [...new Map([...soon, ...trip.filter((x) => x.day >= now && x.day <= nextDay(now, 14))].map(({ s }) => [cloudKey(s), s])).values()], keys = spots.map(cloudKey).join(' ')
+  known.push(...spots.filter((s) => cl[cloudKey(s)]?.zone))
   useEffect(() => {
     let on = true
     const put = (s: Spot, over: boolean) => (c?: Clouds) => { if (on && c) setCl((all) => (over || !all[cloudKey(s)] ? { ...all, [cloudKey(s)]: c } : all)) }, fail = () => { if (on) setBad(true) }

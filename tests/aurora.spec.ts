@@ -64,6 +64,14 @@ test.describe('in Norvegia a dicembre', () => {
     await expect(nights(page).first()).toContainText('dalle ' + from); await expect(page.getByRole('main')).toContainText('non sorge'); await expect(page.getByRole('main')).not.toContainText(/NaN|Invalid|Reykjav/)
   })
 })
+test.describe('mesi prima del viaggio', () => {
+  test.use({ at: '2031-02-02T20:00:00Z' })
+  test('anche i giorni senza previsioni hanno l\'ora del posto, e le barre delle nuvole partono dalla stessa riga', async ({ page }) => {
+    await page.goto(`/${ISL}/aurora`); await expect(page.getByRole('main')).toContainText('Orari del posto')
+    const sunset = (await page.locator('tbody td:nth-child(3)').allTextContents()).map((x) => Number(x.slice(0, 2))); expect(sunset.length).toBeGreaterThan(1); for (const h of sunset) expect([21, 22]).toContain(h) // in Italia sarebbero le 23 o mezzanotte
+    const low = await page.locator('.hours').first().locator('i').evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().bottom))); expect(new Set(low).size).toBe(1)
+  })
+})
 test('senza luoghi con una posizione lo spiega', async ({ page, server }) => {
   server.trips.vuoto = { votes: [], photos: [], items: [{ col: 'trip', id: 'info', o: 0, data: { name: 'Vuoto', extra: 'aurora' } }] }
   await page.goto('/vuoto/aurora'); await expect(page.getByRole('main')).toContainText('Serve almeno un luogo con una posizione')

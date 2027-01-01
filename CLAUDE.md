@@ -1,8 +1,7 @@
 # Viaggi — il sito del gruppo (2.0)
 
 Sito privato per organizzare e vivere i viaggi, sempre con le stesse persone. Serve per pianificare (computer) e come guida sul posto (telefono, anche senza rete).
-Progetto in `docs/superpowers/specs/`, piani in `docs/superpowers/plans/`, stile in `docs/design/`. Il ramo `versione-2.0` contiene le tappe 1 e 2 (Oggi, Viaggio,
-Prepara, Gruppo); Guida arriva con la tappa 3 e fino ad allora si usa dal sito 1.x (`main`), con gli stessi dati.
+Progetto in `docs/superpowers/specs/`, piani in `docs/superpowers/plans/`, stile in `docs/design/`. Il ramo `versione-2.0` contiene tutta la 2.0; `main` resta il sito 1.x, con gli stessi dati, finché il gruppo non dà il via.
 
 ## Stack
 - Vite, React 19, TypeScript stretto, CSS semplice. Nessun altro strato: prima di aggiungere una libreria, guardare se basta la piattaforma.
@@ -10,12 +9,15 @@ Prepara, Gruppo); Guida arriva con la tappa 3 e fino ad allora si usa dal sito 1
 
 ## Struttura
 - `src/core`: dati e regole, senza aspetto. `store.ts` (stato, coda, sincronizzazione), `kv.ts` (IndexedDB), `remote.ts`, `legacy.ts` (passaggio dal sito 1.x), `plan.ts` (giorni, tappe, colori),
-  `time.ts` (fase del viaggio), `route.ts`, `weather.ts`, `photos.ts`, `upload.ts`, `costs.ts` (saldi), `excel.ts`, `search.ts`, `ready.ts` (cosa c'è sul telefono), `install.ts`, `types.ts`.
+  `time.ts` (fase del viaggio), `sections.ts` (sezioni di un viaggio), `made.ts` (sezioni create dal gruppo), `packs.ts` (pacchetti), `copy.ts` (cosa si copia in un altro viaggio), `sun.ts` (alba, buio), `route.ts`, `weather.ts`, `photos.ts`, `upload.ts`, `costs.ts` (saldi), `excel.ts`, `search.ts`, `ready.ts` (cosa c'è sul telefono), `install.ts`, `types.ts`.
 - `src/ui`: pezzi comuni (`Sheet`, `Field`, `Button`, `Img`, `Icon`), colori in `tokens.css`.
-- `src/app`: struttura, ingresso, e le pagine standard: `List` (elenco), `ItemPage` (scheda), `Form` (modulo); `Search` (tasto `/`), `Quick` (il +), `TripForm` (dati del viaggio), `Gallery`.
+- `src/app`: struttura, ingresso, e le pagine standard: `List` (elenco), `ItemPage` (scheda), `Form` (modulo); `Search` (tasto `/`), `Quick` (il +), `TripForm` (dati del viaggio), `Gallery`, `NewTrip`, `SectionMenu`, `Look` (colore e copertina).
 - `src/sections/<nome>/index.ts`: una sezione. **Aggiungere una cartella basta**: menu, elenco, scheda e modulo arrivano dai campi (`Section` in `types.ts`). `page` solo se l'elenco standard non va bene;
   `rows` righe con spunta, `Head` riepilogo sopra, `More` in fondo alla scheda, `link` dove apre la ricerca se non c'è scheda.
-- `src/packs/<viaggio>`: ciò che vale solo per un luogo (la costa dell'Islanda).
+  `special` la rende facoltativa (`'islanda'`: solo per quel pacchetto), `keep` dice cosa scaricare per Pronti, un campo `lat` la porta nella mappa del viaggio.
+- `src/packs/<luogo>`: ciò che vale solo lì (costa, strade e servizi dell'Islanda), caricato solo se serve; l'elenco è in `core/packs.ts`. Niente di islandese fuori da qui e da `packs.ts`.
+- Sezioni del gruppo: voce `sections/<id>` (`title, one, icon, space, has, archived`), le sue voci hanno `col` = `x-<id>`. `has` mostra o nasconde i campi, i dati restano. Archiviare non elimina niente.
+- Viaggio: `pack` il pacchetto, `extra` le speciali attive (assente = quelle del pacchetto, vuoto = nessuna), `color`, `cover`, `sos`, `archived`.
 
 ## Accesso e database
 - Nessun account: un solo **codice di gruppo** per tutti i viaggi. `k = sha256('islanda2027|' + codice in minuscolo)`, passato a ogni funzione RPC. Nel database c'è solo `sha256(k)` (`private.settings`).
@@ -36,12 +38,12 @@ Prepara, Gruppo); Guida arriva con la tappa 3 e fino ad allora si usa dal sito 1
 - Errori passeggeri (rete, 5xx, 429, `PGRST*`) lasciano la coda com'è; un errore sui dati toglie solo quella modifica e lo dice; `28000` riporta all'ingresso ma tiene la coda. Una modifica può arrivare due volte: devono restare ripetibili.
 - Il sito si apre sempre dalla copia salvata; una versione nuova arriva in sottofondo e si vede all'apertura successiva.
 - `src/sw.js` (scritto come `/sw.js` da `vite.config.js`, solo nella build): `app-*` con il sito, `foto-v1` con copertine e foto del viaggio aperto, `tiles-v1` con le tessere già viste (OpenStreetMap vieta di scaricarle in blocco).
-- Nomi in IndexedDB `viaggi/kv`: `k, me, join, trips, state:<viaggio>, bozza:<viaggio>, mappa:<punti>, strada:<punti>, meteo:<luogo,data>`.
+- Nomi in IndexedDB `viaggi/kv`: `k, me, join, trips, state:<viaggio>, bozza:<viaggio>, livelli, perse, mappa:<punti>, strada:<punti>, meteo:<luogo,data>`.
 
 ## Servizi esterni (senza chiavi)
 - Tessere OpenStreetMap (attribuzione obbligatoria), percorsi `router.project-osrm.org`, meteo Open-Meteo.
 - `vercel.json` ha una Content-Security-Policy: un servizio nuovo va aggiunto a `connect-src` (e `img-src`), altrimenti il browser lo blocca. Le prove la applicano, `npm run dev` no.
-- Strade (`/dati/strade`, inoltro di Vercel), aurora (NOAA) e servizi lungo la strada: il codice è ancora solo su `main`.
+- Strade islandesi (`/dati/strade`, inoltro di Vercel) e attività aurorale (NOAA). Una stima si dice stima, e ogni dato salvato mostra la sua ora.
 
 ## Aspetto
 - Mix di manifesti (un colore per giorno, `DAY_COLORS`) e vetrina (tessere con foto). Le pagine di elenco e i moduli restano sobri. Carattere unico: Sofia Sans Semi Condensed, incluso nel sito.

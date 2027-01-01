@@ -105,6 +105,7 @@ summary::-webkit-details-marker { display: none } summary::after { content: ''; 
 /* ---- righe delle liste ---- */
 .rows { list-style: none; max-width: 760px } .rows li { display: flex; align-items: center; gap: 4px; border-bottom: 1px solid var(--line) }
 .rows a { flex: 1; min-width: 0; min-height: 60px; padding: 8px 0; display: grid; align-content: center; text-decoration: none; overflow-wrap: anywhere } .rows b { font-weight: 700 } .rows a > span { color: var(--mu); font-size: 17px }
+.rows a.vote { flex: none; display: flex; padding: 0 }
 .rows [data-done] b { text-decoration: line-through; color: var(--mu) }
 .tick { display: grid; place-items: center; width: 48px; min-height: 48px; margin-left: -11px; cursor: pointer } .tick input { width: 26px; height: 26px; margin: 0; accent-color: var(--go) }
 .tail { font-weight: 800; white-space: nowrap; padding-left: 8px; text-align: right }
