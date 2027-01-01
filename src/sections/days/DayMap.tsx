@@ -7,10 +7,10 @@ import { calm, point, str } from '../../core/util'
 import { Button } from '../../ui/Button'
 
 type P = [number, number]
-type Props = { stops: Stop[]; gems: Stop[]; legs?: { line: P[] }[] | null; straight: P[]; color: string }
+type Props = { name?: string; stops: Stop[]; gems: Stop[]; legs?: { line: P[] }[] | null; straight: P[]; color: string }
 
 /* Mappa di un giorno. Sotto le tessere di OpenStreetMap, in Islanda, c'è la costa disegnata: si vede anche senza rete. */
-export default function DayMap({ stops, gems, legs, straight, color }: Props) {
+export default function DayMap({ name = 'Mappa del giorno', stops, gems, legs, straight, color }: Props) {
   const nav = useNavigate(), box = useRef<HTMLDivElement>(null), map = useRef<L.Map | null>(null), [big, setBig] = useState(false)
   const pts: P[] = [...stops, ...gems].map(point).filter((p) => p !== null), key = JSON.stringify([stops.map((s) => [s.id, s.name, point(s)]), gems.map((s) => [s.id, s.name, point(s)])])
 
@@ -58,7 +58,7 @@ export default function DayMap({ stops, gems, legs, straight, color }: Props) {
   }, [big])
 
   return <div className="map" data-big={big ? '' : undefined} style={{ '--t': color } as React.CSSProperties}>
-    <div ref={box} role="region" aria-label="Mappa del giorno" />
+    <div ref={box} role="region" aria-label={name} />
     <Button onClick={() => setBig(!big)}>{big ? 'Chiudi' : 'Schermo intero'}</Button>
     {legs === null && <p>Linea tratteggiata: percorso su strada non disponibile.</p>}
   </div>

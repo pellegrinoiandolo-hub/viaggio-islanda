@@ -6,6 +6,7 @@ import { fdate, today } from '../core/util'
 import { Button, Confirm } from '../ui/Button'
 import { Icon } from '../ui/Icon'
 import { Sheet } from '../ui/Sheet'
+import { TripForm } from './TripForm'
 import { applyTheme, theme, type Theme } from '../ui/theme'
 
 const when = (t: Trip) => (t.start && t.end ? `${fdate(t.start, { day: 'numeric', month: 'long' })} – ${fdate(t.end, { day: 'numeric', month: 'long', year: 'numeric' })}` : 'Date da decidere')
@@ -24,6 +25,7 @@ export function TripMenu({ onClose }: { onClose(): void }) {
     <TripList here={trip.id} onPick={onClose} />
     <label className="field"><span>Chi sei</span>
       <select value={me} onChange={(e) => setMe(e.target.value)}>{[...new Set([me, ...trip.members])].map((m) => <option key={m} value={m}>{m || '—'}</option>)}</select></label>
+    <details><summary>Dati del viaggio</summary><TripForm /></details>
     <fieldset className="field"><legend>Aspetto</legend><div className="seg">{THEMES.map(([id, label]) => <button type="button" key={id} aria-pressed={t === id} onClick={() => { applyTheme(id); setT(id) }}>{label}</button>)}</div></fieldset>
     {pending > 0
       ? <Confirm label="Esci" sure={`Esci con ${pending === 1 ? '1 modifica' : pending + ' modifiche'} da inviare`} onYes={() => { lock(); go('/', { replace: true }) }} />

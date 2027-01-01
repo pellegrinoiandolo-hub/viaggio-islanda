@@ -36,7 +36,8 @@ export function Today() {
     <Poster cover={first?.cover} color={first?.color} title={title} sos={p === 'during'}>{dates && <p>{p === 'during' ? dates : `${t.trip.name}, ${dates}`}</p>}
       <div className="row"><Link className="btn photo" to="../viaggio?g=1">{p === 'after' ? 'Rivedi il viaggio' : 'Guarda il viaggio'}</Link></div></Poster>
     <div className="body">{p === 'after' && <Memories />}{p === 'before' && <Todo />}{p === 'undated' && <p className="mu">Il viaggio non ha ancora le date. Scrivile nei giorni: qui comparirà quanto manca alla partenza.</p>}
-      {p !== 'after' && first && <section><h2>Si comincia da qui</h2><ul className="links"><li><Link to="../viaggio?g=1"><Icon name="route" /><b>{str(first.title) || 'Giorno 1'}</b><span>{fdate(first.date)}</span></Link></li></ul></section>}</div>
+      {p !== 'after' && first && <section><h2>Si comincia da qui</h2><ul className="links"><li><Link to="../viaggio?g=1"><Icon name="route" /><b>{str(first.title) || 'Giorno 1'}</b><span>{fdate(first.date)}</span></Link></li></ul></section>}
+      {p !== 'after' && <Travel keys={['flyOut', 'car', 'flyBack']} />}</div>
   </>
 }
 
@@ -46,6 +47,12 @@ function Memories() {
   return <><section><h2>Da rileggere</h2><ul className="links"><li><Link to="../diario?g=1"><Icon name="pencil" /><b>Diario</b><span>{col('diary').length === 1 ? '1 nota' : col('diary').length + ' note'}</span></Link></li></ul></section>
     {pics.length > 0 && <section><h2>Foto</h2><Gallery photos={pics.slice(0, 6)} /><Link to="../foto">{pics.length === 1 ? 'Apri le foto' : `Tutte le ${pics.length} foto`}</Link></section>}
     {(moves.length > 0 || odd.length > 0) && <section><h2>Conti da chiudere</h2><ul className="dots">{moves.map((m) => <li key={m[0] + m[1]}>{moveText(m)}</li>)}{odd.length > 0 && <li>{odd.length === 1 ? '1 spesa' : odd.length + ' spese'} da sistemare</li>}</ul><Link to="../spese">Apri le spese</Link></section>}</>
+}
+
+/* Voli e auto, dai dati del viaggio. */
+function Travel({ keys }: { keys: ('flyOut' | 'flyBack' | 'car')[] }) {
+  const i = useTrip().col('trip').find((x) => x.id === 'info'), has = keys.filter((k) => str(i?.[k]))
+  return has.length ? <section><h2>Voli e auto</h2><dl>{has.map((k) => <div key={k}><dt>{{ flyOut: 'Andata', flyBack: 'Ritorno', car: 'Auto' }[k]}</dt><dd><Linkify text={str(i![k])} /></dd></div>)}</dl></section> : null
 }
 
 function Todo() {
@@ -75,7 +82,7 @@ function During({ days, d, now }: { days: Day[]; d: Day; now: string }) {
     <div className="body cols">
       <div className="text">{lines(d.stops).length > 0 && <section><h2>Programma del giorno {d.n}</h2><ul className="dots">{lines(d.stops).map((x, i) => <li key={i}><Linkify text={x} /></li>)}</ul></section>}
         {lines(d.notes).length > 0 && <section><h2>Note</h2>{lines(d.notes).map((x, i) => <p key={i}><Linkify text={x} /></p>)}</section>}</div>
-      <aside>{w && <section className="wx"><h2>Meteo</h2><p><b>{w.sky}</b>, {Math.round(w.hi)}° di giorno e {Math.round(w.lo)}° di notte</p>
+      <aside>{d.n === 1 && <Travel keys={['flyOut', 'car']} />}{d.n === days.length && <Travel keys={['flyBack', 'car']} />}{w && <section className="wx"><h2>Meteo</h2><p><b>{w.sky}</b>, {Math.round(w.hi)}° di giorno e {Math.round(w.lo)}° di notte</p>
         <p>Vento {Math.round(w.wind)} m/s, raffiche {Math.round(w.gust)} m/s{w.rain >= 0.1 && `. Pioggia ${w.rain.toFixed(1).replace('.', ',')} mm`}</p>
         {w.gust >= 20 && <p className="warn">Raffiche forti: tenete le portiere dell'auto ed evitate i sentieri esposti.</p>}
         <p className="mu">{old && `Letto ${new Date(w.at).toLocaleString('it-IT', { weekday: 'long', hour: '2-digit', minute: '2-digit' })}. `}Fonte Open-Meteo</p></section>}

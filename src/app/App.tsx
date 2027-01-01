@@ -14,7 +14,7 @@ import { Shell } from './Shell'
 import { TripList } from './TripMenu'
 
 const FIRST = 'islanda-2027' // gli indirizzi del sito 1.x parlavano solo di questo viaggio
-const OLD: Record<string, string> = { itinerario: 'viaggio', varianti: 'viaggio', mappa: 'viaggio?vista=mappa', luoghi: 'luoghi', escursioni: 'escursioni',
+const OLD: Record<string, string> = { itinerario: 'viaggio', varianti: 'varianti', mappa: 'viaggio?vista=mappa', luoghi: 'luoghi', escursioni: 'escursioni',
   alloggi: 'alloggi', prenotazioni: 'prenotazioni', bagaglio: 'bagaglio', acquisti: 'acquisti', pronti: 'prepara', impostazioni: 'oggi', altro: 'oggi',
   spese: 'spese', idee: 'idee', diario: 'diario', foto: 'foto', guida: 'guida', contatti: 'guida', aurora: 'guida', strade: 'guida' }
 

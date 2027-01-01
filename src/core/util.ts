@@ -1,5 +1,7 @@
 export const str = (v: unknown) => (v == null ? '' : String(v)).trim()
 export const lines = (v: unknown) => str(v).split('\n').map((s) => s.trim()).filter(Boolean)
+/* Per confrontare i nomi: senza accenti, maiuscole e lettere islandesi. */
+export const fold = (v: unknown) => str(v).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[ðþæøß]/g, (c) => ({ ð: 'd', þ: 'th', æ: 'ae', ø: 'o', ß: 'ss' })[c]!)
 export const safeUrl = (v: unknown) => (/^https:\/\//i.test(str(v)) ? str(v) : '')
 export const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7)
 export const ymd = (d: Date) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0')

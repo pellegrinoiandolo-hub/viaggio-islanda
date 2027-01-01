@@ -4,7 +4,7 @@ import { AddButton } from '../../app/AddButton'
 import { Form } from '../../app/Form'
 import { Linkify } from '../../app/Linkify'
 import { Tile } from '../../app/Tile'
-import { coverOf, gemsOf, plan, type Day } from '../../core/plan'
+import { coverOf, gemsOf, mapsRoute, plan, type Day } from '../../core/plan'
 import { useDayRoad } from '../../core/route'
 import { useTrip } from '../../core/store'
 import { calm, dayNum, fdate, lines, point, str, today, upper } from '../../core/util'
@@ -78,6 +78,7 @@ function Detail({ days, d, map, onMap, onEdit }: { days: Day[]; d: Day; map: boo
         {lines(d.notes).length > 0 && <section><h2>Note</h2>{lines(d.notes).map((x, i) => <p key={i}><Linkify text={x} /></p>)}</section>}
       </div>
       <aside><dl>{str(d.drive) && <div><dt>Guida</dt><dd>{str(d.drive)}</dd></div>}{!!total && <div><dt>Strada fino all'ultima tappa</dt><dd>{total} km</dd></div>}{str(d.base) && <div><dt>Dove si dorme</dt><dd>{str(d.base)}</dd></div>}</dl>
+        {straight.length > 1 && <a href={mapsRoute(straight)} target="_blank" rel="noopener noreferrer">Apri il percorso in Google Maps</a>}
         <div className="row"><Button onClick={() => onEdit(d.id)}><Icon name="pencil" size={18} />Modifica il giorno</Button></div></aside>
     </div>
     {gems.length > 0 && <section className="strip"><h2>Chicche lungo la strada</h2><ul className="rail small">{gems.map((g) => <li key={g.id}><Tile to={'../luoghi/' + g.id} name={str(g.name)} sub={str(g.time)} cover={coverOf('places', g, t.photos)} icon="gem" seen={!!g.seen} color={d.color} /></li>)}</ul></section>}

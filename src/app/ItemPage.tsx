@@ -45,6 +45,7 @@ export function ItemPage({ s }: { s: Section }) {
         {links.map((f) => <a key={f.k} href={safeUrl(i[f.k])} target="_blank" rel="noopener noreferrer">{f.label}</a>)}
         <Button onClick={() => setEdit(true)}><Icon name="pencil" size={18} />Modifica</Button></aside>
     </div>
+    {s.More && <s.More i={i} />}
     {s.photos && <div className="body"><Gallery photos={t.photos.filter((p) => p.col === s.id && p.item === id)} /><PhotoButton label={s.photos} target={{ col: s.id, item: id, label: s.label(i) }} /></div>}
     {edit && <Form s={s} id={id} onClose={() => setEdit(false)} onGone={() => nav('../' + s.path, { replace: true })} />}
   </article>

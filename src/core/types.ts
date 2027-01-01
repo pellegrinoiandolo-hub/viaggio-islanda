@@ -28,6 +28,7 @@ export type Section = {
   who?: string // il campo del filtro per persona
   start?(me: string): Record<string, unknown> // valori di una voce nuova
   photos?: string // il tasto per aggiungere foto a una voce
+  More?: ComponentType<{ i: Item }> // in fondo alla scheda
   Head?: ComponentType // riepilogo sopra l'elenco
   label(i: Item): string
   sub?(i: Item): string

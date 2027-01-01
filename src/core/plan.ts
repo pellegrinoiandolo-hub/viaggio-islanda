@@ -1,5 +1,5 @@
 import type { Item, Photo } from './types'
-import { dayNum } from './util'
+import { dayNum, fold, lines, point } from './util'
 
 export const DAY_COLORS = ['#7a2f2a', '#6b4a17', '#3c4650', '#1f4a33', '#2a3350', '#1b5c74', '#5a2f5c', '#4d4a1c']
 export type Day = Item & { n: number; color: string; cover?: string }
@@ -21,3 +21,7 @@ export const plan = (days: Item[], places: Item[], photos: Photo[] = []): Day[] 
   const n = i + 1, cover = [coverOf('days', d, photos), ...[...stopsOf({ n }, places), ...gemsOf({ n }, places)].map((p) => coverOf('places', p, photos))].find(Boolean)
   return { ...d, n, color: DAY_COLORS[i % DAY_COLORS.length]!, cover }
 })
+/* I luoghi nominati nelle tappe di una variante: nome uguale, poi che inizia così, poi che lo contiene. */
+export const variantStops = (v: Item, places: Item[]): Item[] => lines(v.stops).map(fold).map((f) => places.find((p) => fold(p.name) === f) ?? places.find((p) => fold(p.name).startsWith(f)) ?? places.find((p) => f.length > 3 && fold(p.name).includes(f))).filter((p) => p !== undefined).filter(point)
+/* Google Maps accetta al massimo nove tappe tra partenza e arrivo. */
+export const mapsRoute = (pts: [number, number][]) => (pts.length < 2 ? '' : `https://www.google.com/maps/dir/?api=1&travelmode=driving&origin=${pts[0]}&destination=${pts.at(-1)}` + (pts.length > 2 ? '&waypoints=' + pts.slice(1, -1).slice(0, 9).join('%7C') : ''))
