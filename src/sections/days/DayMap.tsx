@@ -2,18 +2,26 @@ import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
+import type { Layer } from '../../core/types'
 import { kv } from '../../core/kv'
 import { mapKey, type Stop } from '../../core/plan'
 import { calm, point, str } from '../../core/util'
 import { Button } from '../../ui/Button'
 
 type P = [number, number]
-type Props = { name?: string; stops: Stop[]; gems: Stop[]; legs?: { line: P[] }[] | null; straight: P[]; color: string }
+type Props = { name?: string; stops: Stop[]; gems: Stop[]; legs?: { line: P[]; color?: string; dash?: boolean }[] | null; straight: P[]; color: string; layers?: Layer[] }
 
 /* Mappa di un giorno. Sotto le tessere di OpenStreetMap, in Islanda, c'è la costa disegnata: si vede anche senza rete. */
-export default function DayMap({ name = 'Mappa del giorno', stops, gems, legs, straight, color }: Props) {
+export default function DayMap({ name = 'Mappa del giorno', stops, gems, legs, straight, color, layers }: Props) {
   const nav = useNavigate(), box = useRef<HTMLDivElement>(null), map = useRef<L.Map | null>(null), tiles = useRef<L.TileLayer | null>(null), [big, setBig] = useState(false)
-  const pts: P[] = [...stops, ...gems].map(point).filter((p) => p !== null), key = JSON.stringify([stops.map((s) => [s.id, s.name, point(s)]), gems.map((s) => [s.id, s.name, point(s)])])
+  const pts: P[] = [...stops, ...gems].map(point).filter((p) => p !== null), key = JSON.stringify([stops.map((s) => [s.id, s.name, point(s), s.n]), gems.map((s) => [s.id, s.name, point(s)])])
+
+  /* Con un numero è una tappa, senza è un punto piccolo. */
+  const pin = (g: L.LayerGroup, at: P, name: string, to: string, color?: string, n?: string) => {
+    const el = document.createElement('span'); el.textContent = n ?? ''
+    const m = L.marker(at, { icon: L.divIcon({ className: n ? 'pin' : 'pin small', html: el, iconSize: n ? [36, 36] : [22, 22] }), title: name, alt: name, keyboard: true, zIndexOffset: n ? 500 : 0 }).on('click', () => nav('../' + to)).addTo(g)
+    if (color) m.getElement()!.style.background = color
+  }
 
   useEffect(() => {
     const m = L.map(box.current!, { scrollWheelZoom: false, dragging: !L.Browser.mobile, zoomSnap: 0.5 })
@@ -35,22 +43,28 @@ export default function DayMap({ name = 'Mappa del giorno', stops, gems, legs, s
     if (pts.some(([a, b]) => a > 62.5 && a < 67.5 && b > -25.5 && b < -12.5)) import('../../packs/islanda/coast').then(({ COAST }) => {
       if (on) L.polygon((COAST as P[]).map(([x, y]) => [y, x] as P), { pane: 'coast', color: '#8fa889', weight: 1, fillColor: '#d9e6d0', fillOpacity: 1, interactive: false }).addTo(g)
     })
-    const pin = (s: Stop, cls: string, text: string) => {
-      const el = document.createElement('span'); el.textContent = text
-      L.marker(point(s)!, { icon: L.divIcon({ className: 'pin ' + cls, html: el, iconSize: cls ? [22, 22] : [36, 36] }), title: str(s.name), alt: str(s.name), keyboard: true, zIndexOffset: cls ? 0 : 500 }).on('click', () => nav('../luoghi/' + s.id)).addTo(g)
-    }
-    stops.forEach((s, i) => { if (point(s)) pin(s, '', String(i + 1)) })
-    gems.filter(point).forEach((s) => pin(s, 'gem', ''))
+    stops.forEach((s, i) => { if (point(s)) pin(g, point(s)!, str(s.name), 'luoghi/' + s.id, s.color, String(s.n ?? i + 1)) })
+    gems.filter(point).forEach((s) => pin(g, point(s)!, str(s.name), 'luoghi/' + s.id, 'var(--gem)'))
     return () => { on = false; stop(); g.remove() }
   }, [key]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
-    const g = L.layerGroup().addTo(map.current!), line = (l: P[], dashArray?: string) => {
-      L.polyline(l, { color: '#fff', weight: 9, opacity: .9, interactive: false, dashArray }).addTo(g); L.polyline(l, { color, weight: 5, interactive: false, dashArray }).addTo(g)
+    const g = L.layerGroup().addTo(map.current!), line = (l: P[], dashArray?: string, own = color) => {
+      L.polyline(l, { color: '#fff', weight: 9, opacity: .9, interactive: false, dashArray }).addTo(g); L.polyline(l, { color: own, weight: 5, interactive: false, dashArray }).addTo(g)
     }
-    if (legs) legs.forEach((l) => line(l.line)); else if (straight.length > 1) line(straight, '9 9')
+    if (legs) legs.forEach((l) => line(l.line, l.dash ? '9 9' : undefined, l.color)); else if (straight.length > 1) line(straight, '9 9')
     return () => { g.remove() }
-  }, [legs, JSON.stringify(straight), color]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [JSON.stringify(legs), JSON.stringify(straight), color]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => { // accendere e spegnere non sposta la mappa. I punti senza scheda sono centinaia: su canvas, con un riquadro che li spiega
+    const g = L.layerGroup().addTo(map.current!), many = layers?.some((l) => l.points.some((p) => !p.to)) ? L.canvas({ tolerance: 10 }) : undefined
+    layers?.forEach((l) => l.points.forEach((p) => {
+      if (p.to) return pin(g, p.at, p.name, p.to, l.color)
+      const b = document.createElement('div'), name = document.createElement('b'); name.textContent = p.name; b.append(name, p.note ?? '')
+      L.circleMarker(p.at, { renderer: many, radius: 6, color: '#fff', weight: 1.5, fillColor: l.color, fillOpacity: 1 }).bindPopup(b).addTo(g)
+    }))
+    return () => { g.remove(); many?.remove() }
+  }, [layers]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => { // a tutto schermo un dito sposta la mappa; prima farebbe da trappola a chi scorre la pagina
     const m = map.current!
@@ -64,6 +78,6 @@ export default function DayMap({ name = 'Mappa del giorno', stops, gems, legs, s
   return <div className="map" data-big={big ? '' : undefined} style={{ '--t': color } as React.CSSProperties}>
     <div ref={box} role="region" aria-label={name} />
     <Button onClick={() => setBig(!big)}>{big ? 'Chiudi' : 'Schermo intero'}</Button>
-    {legs === null && <p>Linea tratteggiata: percorso su strada non disponibile.</p>}
+    {(legs === null || legs?.some((l) => l.dash)) && <p>Linea tratteggiata: percorso su strada non disponibile.</p>}
   </div>
 }

@@ -3,7 +3,7 @@ import { dayNum, fold, lines, point } from './util'
 
 export const DAY_COLORS = ['#7a2f2a', '#6b4a17', '#3c4650', '#1f4a33', '#2a3350', '#1b5c74', '#5a2f5c', '#4d4a1c']
 export type Day = Item & { n: number; color: string; cover?: string }
-export type Stop = Item & { km?: number }
+export type Stop = Item & { km?: number; n?: number; color?: string } // n e color: numero e colore sulla mappa, se non sono quelli della pagina
 
 const on = (d: { n: number }, places: Item[]) => places.filter((p) => dayNum(p.day) === d.n)
 /* Le tappe di un giorno, nell'ordine dell'elenco Luoghi. Le chicche sono deviazioni facoltative e restano a parte. */

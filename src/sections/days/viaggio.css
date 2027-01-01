@@ -26,5 +26,5 @@
 .map > .btn.quiet { position: absolute; right: 10px; top: 10px; background: #fff; color: #12301f; min-height: 44px } .map > p { position: absolute; left: 10px; bottom: 28px; right: 10px; width: fit-content; background: #fff; color: #12301f; padding: 6px 10px; border-radius: 8px; font-size: 15px }
 .map[data-big] { position: fixed; inset: 0; z-index: 35; height: auto; margin: 0; border-radius: 0 }
 @media (min-width: 820px) { .map { height: 420px; margin-inline: 28px } }
-.leaflet-container .pin { display: grid; place-items: center; border-radius: 50%; background: var(--t); color: #fff; border: 3px solid #fff; box-shadow: 0 2px 8px #0006; font-size: 18px; font-weight: 800 } .leaflet-container .pin.gem { background: var(--gem); padding: 0 }
+.leaflet-container .pin { display: grid; place-items: center; border-radius: 50%; background: var(--t); color: #fff; border: 3px solid #fff; box-shadow: 0 2px 8px #0006; font-size: 18px; font-weight: 800 } .leaflet-container .pin.small { padding: 0 }
 .map .leaflet-container .leaflet-bar a { width: 44px; height: 44px; line-height: 44px; color: #12301f; background: #fff }

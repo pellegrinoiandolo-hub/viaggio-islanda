@@ -25,10 +25,26 @@ export async function road(pts: P[]): Promise<Road | null> {
   } catch { return null }
 }
 
+/* I punti della strada di un giorno: l'ultima tappa dei giorni prima, poi le sue. */
+export function dayPoints(days: Day[], n: number, places: Item[]): P[] {
+  const from = days.slice(0, Math.max(0, n - 1)).flatMap((d) => stopsOf(d, places)).filter(point).at(-1)
+  return [...(from ? [from] : []), ...stopsOf({ n }, places).filter(point)].map((p) => point(p)!)
+}
+/* La strada di più percorsi, chiesta uno alla volta. undefined: in arrivo, null: non si sa. */
+export function useRoads(list: P[][]) {
+  const key = JSON.stringify(list), { offline } = useStore(), [got, setGot] = useState<{ key: string; roads: (Road | null)[] }>({ key: '', roads: [] })
+  useEffect(() => {
+    let on = true
+    ;(async () => { const roads: (Road | null)[] = []; for (const pts of JSON.parse(key) as P[][]) { roads.push(await road(pts)); if (!on) return; setGot({ key, roads: [...roads] }) } })()
+    return () => { on = false }
+  }, [key, offline])
+  return got.key === key ? got.roads : []
+}
+
 /* Le tappe di un giorno con i chilometri dalla tappa prima (per la prima, dall'ultima del giorno precedente). */
 export function useDayRoad(days: Day[], n: number, places: Item[]) {
-  const here = stopsOf({ n }, places), from = days.slice(0, Math.max(0, n - 1)).flatMap((d) => stopsOf(d, places)).filter(point).at(-1)
-  const at = here.filter(point), pts = [...(from ? [from] : []), ...at].map((p) => point(p)!), key = JSON.stringify(pts), { offline } = useStore()
+  const here = stopsOf({ n }, places), at = here.filter(point), pts = dayPoints(days, n, places), from = pts.length > at.length
+  const key = JSON.stringify(pts), { offline } = useStore()
   const [got, setGot] = useState<{ key: string; road: Road | null }>()
   useEffect(() => { let on = true; road(JSON.parse(key)).then((road) => { if (on) setGot({ key, road }) }); return () => { on = false } }, [key, offline]) // offline: si riprova quando torna la rete
   const r = got?.key === key ? got.road : undefined, skip = from ? 0 : 1

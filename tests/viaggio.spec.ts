@@ -80,7 +80,7 @@ test('foto o mappa: percorso nel colore del giorno, chicche a parte', async ({ p
   await expect(page).toHaveURL(/vista=mappa/)
   const map = page.getByRole('region', { name: 'Mappa del giorno' })
   await expect(map.locator('.pin')).toHaveCount(4)
-  await expect(map.locator('.pin.gem')).toHaveCount(1)
+  await expect(map.locator('.pin.small')).toHaveCount(1)
   await expect(map.locator('path[stroke="#6b4a17"]')).not.toHaveCount(0)
   await expect(map.getByText('OpenStreetMap')).toBeVisible()
   await map.locator('.pin').first().click()

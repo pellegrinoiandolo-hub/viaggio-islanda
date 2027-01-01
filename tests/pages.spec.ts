@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 import { expect, ISL, LONG, test } from './site'
 
-const PAGES = ['oggi', 'viaggio?g=2', 'viaggio?g=2&vista=mappa', 'luoghi', 'luoghi/places2', 'luoghi/places5', 'varianti/variants1', 'escursioni/hikes1', 'prenotazioni', 'prenotazioni/tasks3', 'alloggi', 'alloggi/stays1', 'bagaglio', 'acquisti', 'pronti', 'spese', 'spese/costs2', 'foto', 'diario?g=1', 'idee', 'idee/ideas1', 'consigli', 'consigli/guide1', 'contatti', 'contatti/contacts1', 'strade', 'aurora', 'boh']
+const PAGES = ['oggi', 'viaggio?g=2', 'viaggio?g=2&vista=mappa', 'luoghi', 'luoghi/places2', 'luoghi/places5', 'varianti/variants1', 'escursioni/hikes1', 'prenotazioni', 'prenotazioni/tasks3', 'alloggi', 'alloggi/stays1', 'bagaglio', 'acquisti', 'pronti', 'spese', 'spese/costs2', 'foto', 'diario?g=1', 'idee', 'idee/ideas1', 'consigli', 'consigli/guide1', 'contatti', 'contatti/contacts1', 'strade', 'aurora', 'mappa', 'boh']
 const look = (page: Page) => new AxeBuilder({ page: page as any }).analyze().then((r) => r.violations.map((v) => `${v.id} ${v.nodes.map((n) => n.target.join(' ')).slice(0, 3).join(' | ')}`))
 const still = (page: Page) => page.evaluate(async () => { // il cambio di tema fa partire le dissolvenze al disegno successivo
   for (const _ of [1, 2]) await new Promise(requestAnimationFrame)
@@ -24,7 +24,7 @@ test.describe('si legge e non esce di lato', () => {
   })
   for (const p of PAGES) test(p, async ({ page }) => {
     await page.goto(`/${ISL}/${p}`)
-    await everywhere(page, async () => { await expect(page.getByRole('heading', { level: 1 })).toBeVisible(); if (p.includes('mappa')) await expect(page.locator('.pin')).toHaveCount(4) })
+    await everywhere(page, async () => { await expect(page.getByRole('heading', { level: 1 })).toBeVisible(); if (p.includes('mappa')) await expect(page.locator('.pin:not(.small)')).toHaveCount(p === 'mappa' ? 4 : 3) })
   })
   const open = async (page: Page, p: string) => { await page.goto(`/${ISL}/${p}`); await expect(page.getByRole('heading', { level: 1 })).toBeVisible() }
   test('finestra: cerca', async ({ page }) => { await open(page, 'luoghi'); await page.keyboard.press('/'); await page.getByRole('searchbox').fill('citta'); await everywhere(page) })

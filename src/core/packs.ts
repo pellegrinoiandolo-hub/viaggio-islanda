@@ -7,6 +7,7 @@ export const PACKS: Record<string, Pack> = {
   islanda: {
     title: 'Islanda', currency: 'ISK', sections: ['roads', 'aurora'],
     links: [['https://safetravel.is', 'SafeTravel', 'Allerte e piano di viaggio'], ['https://en.vedur.is', 'Vedur', 'Meteo ufficiale'], ['https://www.re.is/highland-bus/', 'Highland Bus', 'Bus per gli altipiani']],
+    layers: () => import('../packs/islanda/services').then((m) => m.layers()),
   },
 }
 /* Il primo viaggio è nato prima dei pacchetti: senza il campo `pack` è comunque quello in Islanda. */
