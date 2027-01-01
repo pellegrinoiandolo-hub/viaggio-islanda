@@ -20,10 +20,10 @@ export function spots(places, n) {
   return out.slice(0, 4)
 }
 
-const saved = (key) => LS.get('isl-meteo')?.[key]
+export const savedForecast = (key) => LS.get('isl-meteo')?.[key]
 /* Forecast of one date for a few places, asked again after an hour. Every date from today on stays on the phone, for when there is no network. */
-async function forecast({ key, when, sp }) {
-  const c = saved(key)
+export async function forecast({ key, when, sp }) {
+  const c = savedForecast(key)
   if (c && Date.now() - c.at < 3600e3) return c
   const u = 'https://api.open-meteo.com/v1/forecast?latitude=' + sp.map((s) => s.lat).join(',') + '&longitude=' + sp.map((s) => s.lon).join(',') +
     '&daily=' + DAILY + '&wind_speed_unit=ms&timezone=GMT&start_date=' + when + '&end_date=' + when
@@ -37,21 +37,23 @@ async function forecast({ key, when, sp }) {
   return out
 }
 
+/* What to ask for day i: its own date when the forecast reaches it, otherwise today. */
+export function ask(days, places, i) {
+  const td = today(), last = new Date(td + 'T12:00'); last.setDate(last.getDate() + RANGE)
+  const d = days[i], sp = d ? spots(places, i + 1) : [], when = d?.date && d.date >= td && d.date <= ymd(last) ? d.date : td
+  return { d, sp, when, key: when + '|' + sp.map((s) => s.lat + ',' + s.lon).join(';') }
+}
+
 export default function Weather({ days, places, start }) {
-  const td = today(), max = (() => { const d = new Date(td + 'T12:00'); d.setDate(d.getDate() + RANGE); return ymd(d) })()
   const [sel, setSel] = useState(start)
-  const ask = (i) => {
-    const d = days[i], sp = d ? spots(places, i + 1) : [], when = d?.date && d.date >= td && d.date <= max ? d.date : td
-    return { d, sp, when, key: when + '|' + sp.map((s) => s.lat + ',' + s.lon).join(';') }
-  }
-  const q = ask(sel), { d, sp, when, key } = q, next = ask(start + 1)
-  const [res, setRes] = useState(() => saved(key) || null)
+  const q = ask(days, places, sel), { d, sp, when, key } = q, next = ask(days, places, start + 1)
+  const [res, setRes] = useState(() => savedForecast(key) || null)
   const [err, setErr] = useState(false)
 
   useEffect(() => { setSel(start) }, [start])
   useEffect(() => {
     if (!sp.length) return
-    let alive = true; setErr(false); setRes(saved(key) || null)
+    let alive = true; setErr(false); setRes(savedForecast(key) || null)
     forecast(q).then((x) => alive && setRes(x)).catch(() => alive && setErr(true))
     return () => { alive = false }
   }, [key]) // eslint-disable-line

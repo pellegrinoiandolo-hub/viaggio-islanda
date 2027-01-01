@@ -5,6 +5,7 @@ import 'leaflet/dist/leaflet.css'
 import { COAST } from '../lib/coast.js'
 import { calm, dayNum } from '../lib/util.js'
 import { POI } from '../lib/poi.js'
+import { SERVICES } from '../lib/services.js'
 
 const LS = { get: (k) => { try { return JSON.parse(localStorage.getItem(k)) } catch { return null } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)) } catch {} } }
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
@@ -35,24 +36,6 @@ async function road(pts) {
   return legs
 }
 
-/* Supermarkets, fuel, pools and toilets in the south of Iceland, from OpenStreetMap through Overpass. Kept for 30 days. */
-const BOX = '(63.2,-23.1,64.75,-15.6)'
-async function services() {
-  const c = LS.get('isl-poi')
-  if (c?.v === 1 && Date.now() - c.t < 30 * 864e5) return c.list
-  const q = `[out:json][timeout:40];(nwr["shop"="supermarket"]${BOX};nwr["amenity"="fuel"]${BOX};nwr["leisure"="swimming_pool"]["name"]["access"!~"private|customers"]${BOX};nwr["amenity"="public_bath"]${BOX};nwr["amenity"="toilets"]["access"!~"private|customers"]${BOX};);out center tags;`
-  const r = await fetch('https://overpass-api.de/api/interpreter', { method: 'POST', body: 'data=' + encodeURIComponent(q), headers: { 'Content-Type': 'application/x-www-form-urlencoded' } })
-  if (!r.ok) throw new Error('overpass ' + r.status)
-  const j = await r.json()
-  const list = (j.elements || []).map((e) => {
-    const g = e.tags || {}, lat = e.lat ?? e.center?.lat, lon = e.lon ?? e.center?.lon
-    const k = g.shop === 'supermarket' ? 'shop' : g.amenity === 'fuel' ? 'fuel' : g.amenity === 'toilets' ? 'wc' : 'pool'
-    return lat == null ? null : [k, +lat.toFixed(5), +lon.toFixed(5), g.name || g.brand || '', g.opening_hours || '', g.fee === 'yes' ? 1 : 0]
-  }).filter(Boolean)
-  LS.set('isl-poi', { v: 1, t: Date.now(), list })
-  return list
-}
-
 const ok = (d) => d.lat != null && d.lon != null && d.lat !== '' && d.lon !== '' && isFinite(+d.lat) && isFinite(+d.lon)
 const ll = (d) => [+d.lat, +d.lon]
 
@@ -60,7 +43,7 @@ const ll = (d) => [+d.lat, +d.lon]
    variant: list of places to route through instead. show: which extra layers are on. */
 export default function TripMap({ places = [], hikes = [], highlightDay, variant, show = {}, tall }) {
   const nav = useNavigate(), box = useRef(null), map = useRef(null), layer = useRef(null), poiLayer = useRef(null), drawn = useRef('')
-  const [big, setBig] = useState(false), [legs, setLegs] = useState(null), [poi, setPoi] = useState(null), [poiErr, setPoiErr] = useState(false)
+  const [big, setBig] = useState(false), [legs, setLegs] = useState(null)
   const { gems = true, extra = true, trails = false, poi: kinds = [] } = show
   const valid = places.filter(ok)
   const main = valid.filter((d) => !d.gem && dayNum(d.day) < 99).sort((a, b) => dayNum(a.day) - dayNum(b.day) || a.o - b.o)
@@ -89,14 +72,6 @@ export default function TripMap({ places = [], hikes = [], highlightDay, variant
     road(route).then((l) => alive && setLegs(l)).catch(() => alive && setLegs(null))
     return () => { alive = false }
   }, [sig]) // eslint-disable-line
-
-  useEffect(() => {
-    if (!kinds.length || poi) return
-    let alive = true
-    setPoiErr(false)
-    services().then((l) => alive && setPoi(l)).catch(() => alive && setPoiErr(true))
-    return () => { alive = false }
-  }, [kinds.length > 0]) // eslint-disable-line
 
   useEffect(() => { // markers and route
     const m = map.current; if (!m) return
@@ -135,16 +110,16 @@ export default function TripMap({ places = [], hikes = [], highlightDay, variant
   useEffect(() => { // services, drawn on canvas: there are hundreds
     const m = map.current; if (!m) return
     poiLayer.current?.remove(); poiLayer.current = null
-    if (!poi || !kinds.length) return
+    if (!kinds.length) return
     const r = L.canvas({ padding: 0.3 }), g = L.layerGroup().addTo(m); poiLayer.current = g
-    for (const [k, lat, lon, name, hours, fee] of poi) {
+    for (const [k, lat, lon, name, hours, fee] of SERVICES) {
       if (!kinds.includes(k)) continue
       const P = POI[k]
       L.circleMarker([lat, lon], { renderer: r, radius: 5, color: '#fff', weight: 1.5, fillColor: P.color, fillOpacity: 1 })
         .bindPopup(`<b>${esc(name || P.one)}</b><br>${esc(P.one)}${hours ? '<br>' + esc(hours) : ''}${fee ? '<br>A pagamento' : ''}<br><a href="https://www.google.com/maps/search/?api=1&query=${lat},${lon}" target="_blank" rel="noopener noreferrer">Portami qui</a>`)
         .addTo(g)
     }
-  }, [poi, kinds.join()]) // eslint-disable-line
+  }, [kinds.join()]) // eslint-disable-line
 
   useEffect(() => { // frame the route, or the highlighted day
     const m = map.current; if (!m) return
@@ -166,6 +141,6 @@ export default function TripMap({ places = [], hikes = [], highlightDay, variant
   return <div className={'tmap' + (big ? ' big' : '') + (tall ? ' tall' : '')}>
     <div ref={box} className="tmap-box" role="region" aria-label="Mappa del viaggio con le tappe" />
     <button type="button" className="tmap-btn" onClick={() => setBig(!big)}>{big ? 'Chiudi' : 'Schermo intero'}</button>
-    {(route.length > 1 && !legs || poiErr) && <p className="tmap-note">{route.length > 1 && !legs ? 'Linee tratteggiate: percorso stradale non disponibile. ' : ''}{poiErr ? 'Servizi non disponibili senza rete.' : ''}</p>}
+    {route.length > 1 && !legs && <p className="tmap-note">Linee tratteggiate: percorso stradale non disponibile.</p>}
   </div>
 }

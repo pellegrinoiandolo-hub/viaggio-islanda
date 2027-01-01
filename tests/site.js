@@ -73,7 +73,6 @@ async function fake(ctx, server) {
     const rows = Array.from({ length: 24 }, (_, i) => ({ time_tag: new Date(Date.parse(server.now.slice(0, 10)) + i * 108e5).toISOString().slice(0, 19), kp: 4 }))
     return json(r, server.oldKp ? [['time_tag', 'kp'], ...rows.map((x) => [x.time_tag.replace('T', ' '), String(x.kp)])] : rows)
   })
-  await ctx.route(/overpass-api\.de/, (r) => json(r, { elements: [{ type: 'node', lat: 63.42, lon: -19, tags: { shop: 'supermarket', name: 'Negozio' } }] }))
 }
 
 /* `server` is the fake database: change it before opening a page. `inside: false` starts from the access screen. */

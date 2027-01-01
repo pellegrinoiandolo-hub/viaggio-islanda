@@ -38,7 +38,7 @@ export default function MapPage() {
       {Object.entries(POI).map(([k, p]) => { const on = (show.poi || []).includes(k)
         return <button type="button" key={k} className={'pill sm' + (on ? ' on' : '')} aria-pressed={on} onClick={() => flipPoi(k)}><i className="key dot" style={{ background: p.color }} />{p.label}</button> })}
     </div>
-    <p className="note">I numeri viola sono i giorni del programma, i rombi gialli le chicche, i quadrati verdi le partenze dei sentieri. Supermercati, distributori, piscine e bagni vengono da OpenStreetMap: possono mancare o essere cambiati, e restano sul telefono per l'uso senza rete dopo averli aperti una volta.</p>
+    <p className="note">I numeri viola sono i giorni del programma, i rombi gialli le chicche, i quadrati verdi le partenze dei sentieri. Supermercati, distributori, piscine e bagni vengono da OpenStreetMap: possono mancare o essere cambiati, e si vedono anche senza rete.</p>
     {cur && <div className="panel"><h2 className="panel-title">{cur.v.name}</h2>{cur.v.swap && <p><b>Cambia:</b> {cur.v.swap}</p>}
       <ol>{lines(cur.v.plan).map((l, i) => <li key={i}>{l}</li>)}</ol>
       <p className="links"><Link to={'/varianti#' + cur.v.id}>Pro, contro e voti</Link></p></div>}
