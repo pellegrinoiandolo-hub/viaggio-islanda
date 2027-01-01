@@ -11,10 +11,17 @@
         "source": "github",
         "repo": "heydamir/unslop"
       }
+    },
+    "impeccable": {
+      "source": {
+        "source": "github",
+        "repo": "pbakaus/impeccable"
+      }
     }
   },
   "enabledPlugins": {
     "egm@egm": true,
-    "unslop@heydamir": true
+    "unslop@heydamir": true,
+    "impeccable@impeccable": true
   }
 }
