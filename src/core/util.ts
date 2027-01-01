@@ -14,6 +14,7 @@ export const point = (i: { [f: string]: unknown }): [number, number] | null => {
   const a = str(i.lat), b = str(i.lon)
   return a && b && isFinite(+a) && isFinite(+b) ? [+a, +b] : null
 }
+export const eur = (n: number) => n.toLocaleString('it-IT', { style: 'currency', currency: 'EUR', minimumFractionDigits: Math.abs(n - Math.round(n)) < 0.005 ? 0 : 2, maximumFractionDigits: Math.abs(n - Math.round(n)) < 0.005 ? 0 : 2 })
 export const goTo = ([a, b]: [number, number]) => `https://www.google.com/maps/dir/?api=1&destination=${a},${b}`
 export const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 export async function sha256(s: string) {

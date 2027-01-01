@@ -13,7 +13,7 @@ export const ISL = 'islanda-2027'
 const list = (col: string, rows: Record<string, any>[]): Row[] => rows.map((data, i) => ({ col, id: col + (i + 1), o: i + 1, data }))
 export const LONG = 'Lagonascosto: pane cotto nella terra calda e gelato della fattoria di Efstalandsfjallabrekka'
 const iceland = (): Box => ({ votes: [], photos: [], items: [
-  { col: 'trip', id: 'info', o: 0, data: { name: 'Viaggio di prova', start: '2031-08-01', end: '2031-08-03', members: 'Anna\nBruno\nAmico 3' } },
+  { col: 'trip', id: 'info', o: 0, data: { name: 'Viaggio di prova', start: '2031-08-01', end: '2031-08-03', members: 'Anna\nBruno\nAmico 3', rate: 150, budget: 1000, flyOut: 'Volo di prova, ore 9' } },
   ...list('days', [
     { title: 'Arrivo in città', date: '2031-08-01', base: 'Reykjavik', drive: '1 ora', stops: 'Ritiro auto alle 10\nPasseggiata' },
     { title: 'Le cascate', date: '2031-08-02', base: 'Vík', drive: '2 ore', stops: 'Partenza presto\nPranzo al sacco', notes: 'Portare la giacca' },
@@ -26,7 +26,14 @@ const iceland = (): Box => ({ votes: [], photos: [], items: [
     { name: LONG, day: 'Giorno 2', lat: 63.42, lon: -19.01, time: 'Da 30 minuti a una mezza giornata intera' },
     { name: 'Lontano', lat: 65.68, lon: -18.09 }]),
   ...list('hikes', [{ name: 'Sentiero', day: 'Giorno 2', lat: 64.02, lon: -21.21, km: 7, gain: 250, level: 'Facile', start: 'Parcheggio', safety: 'Attenzione al vento' }]),
-  ...list('tasks', [{ text: 'Comprare la mappa' }, { text: 'Già fatto', done: true }, { text: 'Prenotare il bus', due: '2031-06-01' }, { text: 'Carta con PIN', due: '2031-05-01' }, { text: 'Assicurazione' }]),
+  ...list('tasks', [{ text: 'Comprare la mappa' }, { text: 'Già fatto', done: true }, { text: 'Prenotare il bus', due: '2031-06-01', cost: 90, who: 'Anna' }, { text: 'Carta con PIN', due: '2031-05-01' }, { text: 'Assicurazione' }]),
+  ...list('stays', [{ name: 'Casa sul porto', area: 'Sud', type: 'Cottage', status: 'Prenotato', nights: 2, price: 240 }, { name: 'Ostello', area: 'Nord', status: 'Idea' }]),
+  ...list('pack', [{ item: 'Cavalletto', who: 'Bruno', cat: 'Fotografia' }, { item: 'Passaporto', who: 'Anna', cat: 'Documenti' }, { item: 'Scarponi', who: 'Tutti', cat: 'Abbigliamento' }, { item: 'Giacca', who: 'Bruno', cat: 'Abbigliamento' }]),
+  ...list('shop', [{ item: 'Maglione', who: 'Tutti', cat: 'Ricordi', price: 'circa 150 €', where: 'Mercato', why: 'Scalda' }, { item: 'Adattatore', who: 'Tutti', cat: 'Prima di partire' }]),
+  ...list('costs', [{ desc: 'Auto', amount: 300, cur: 'EUR', payer: 'Anna', cat: 'Auto', date: '2031-08-01' }, { desc: 'Cena', amount: 3000, cur: 'ISK', payer: 'Bruno', split: 'Anna\nBruno', cat: 'Cibo', date: '2031-08-02' }]),
+  ...list('ideas', [{ text: 'Bagno caldo\nVicino alla città', by: 'Bruno' }]),
+  ...list('diary', [{ day: 'days1', text: 'Arrivati tardi ma felici', by: 'Bruno' }]),
+  ...list('variants', [{ name: 'Giro corto', swap: 'Giorno 2', when: 'Se piove', plan: 'Solo le cascate', pros: 'Meno strada', cons: 'Niente canyon', stops: 'cascata ALTA\nCascata larga\nPosto che non c\'è' }]),
 ] })
 export const lisbon = (): Box => ({ votes: [], photos: [], items: [
   { col: 'trip', id: 'info', o: 0, data: { name: 'Lisbona', start: '2032-04-10', end: '2032-04-12', members: 'Anna\nAmico 2' } },

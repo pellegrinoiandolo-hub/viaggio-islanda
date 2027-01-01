@@ -27,7 +27,7 @@ test('una cartella in più è una sezione in più', () => {
 })
 
 test('i vecchi indirizzi portano al posto nuovo', async ({ page }) => {
-  for (const [from, to] of [['/luoghi#places2', `/${ISL}/luoghi/places2`], ['/itinerario', `/${ISL}/viaggio`], ['/mappa', `/${ISL}/viaggio?vista=mappa`], ['/spese', `/${ISL}/gruppo`], ['/strade', `/${ISL}/guida`], ['/pronti', `/${ISL}/prepara`]] as const) {
+  for (const [from, to] of [['/luoghi#places2', `/${ISL}/luoghi/places2`], ['/itinerario', `/${ISL}/viaggio`], ['/mappa', `/${ISL}/viaggio?vista=mappa`], ['/strade', `/${ISL}/guida`], ['/acquisti#shop1', `/${ISL}/acquisti/shop1`]] as const) {
     await page.goto(from)
     await expect(page).toHaveURL(to)
   }

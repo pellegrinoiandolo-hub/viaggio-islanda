@@ -29,7 +29,7 @@ export function say(text: string, undo?: () => void) {
 }
 
 const toTrip = (id: string, d: Record<string, unknown>): Trip => ({ id, name: str(d.name) || id, start: isDate(d.start) ? d.start : undefined, end: isDate(d.end) ? d.end : undefined,
-  members: lines(d.members), pack: str(d.pack) || undefined, archived: !!d.archived })
+  members: lines(d.members), budget: Number(d.budget) || undefined, rate: Number(d.rate) || undefined, currency: str(d.currency).toUpperCase() || (d.rate ? 'ISK' : undefined), pack: str(d.pack) || undefined, archived: !!d.archived })
 const save = () => { if (S.trip && S.box) kv.set('state:' + S.trip, { box: S.box, at: S.syncedAt }) }
 
 /* ---- invio ---- */

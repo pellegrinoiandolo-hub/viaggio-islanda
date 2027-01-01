@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, ISL, LONG, test } from './site'
 
-const PAGES = ['oggi', 'viaggio?g=2', 'viaggio?g=2&vista=mappa', 'luoghi', 'luoghi/places2', 'luoghi/places5', 'escursioni/hikes1', 'gruppo', 'boh']
+const PAGES = ['oggi', 'viaggio?g=2', 'viaggio?g=2&vista=mappa', 'luoghi', 'luoghi/places2', 'luoghi/places5', 'escursioni/hikes1', 'prenotazioni', 'prenotazioni/tasks3', 'alloggi', 'alloggi/stays1', 'bagaglio', 'acquisti', 'gruppo', 'boh']
 for (const theme of ['light', 'dark'] as const) for (const w of [320, 390, 820, 1280]) test(`ogni pagina si legge e non esce di lato: ${theme}, ${w} px`, async ({ page, server }) => {
   server.trips[ISL]!.items[0]!.data.name = LONG
   await page.setViewportSize({ width: w, height: 800 })

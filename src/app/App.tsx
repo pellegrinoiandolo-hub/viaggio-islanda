@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { BrowserRouter, Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom'
-import { sections } from '../core/sections'
+import { inSpace, sections } from '../core/sections'
 import { openTrip, refresh, useStore } from '../core/store'
 import { Button } from '../ui/Button'
 import { Toast } from '../ui/Toast'
@@ -9,18 +9,19 @@ import { ItemPage } from './ItemPage'
 import { Later } from './Later'
 import { List } from './List'
 import { Missing } from './Missing'
+import { pathOf } from './spaces'
 import { Shell } from './Shell'
 import { TripList } from './TripMenu'
 
 const FIRST = 'islanda-2027' // gli indirizzi del sito 1.x parlavano solo di questo viaggio
 const OLD: Record<string, string> = { itinerario: 'viaggio', varianti: 'viaggio', mappa: 'viaggio?vista=mappa', luoghi: 'luoghi', escursioni: 'escursioni',
-  alloggi: 'prepara', prenotazioni: 'prepara', bagaglio: 'prepara', acquisti: 'prepara', pronti: 'prepara', impostazioni: 'oggi', altro: 'oggi',
+  alloggi: 'alloggi', prenotazioni: 'prenotazioni', bagaglio: 'bagaglio', acquisti: 'acquisti', pronti: 'prepara', impostazioni: 'oggi', altro: 'oggi',
   spese: 'gruppo', idee: 'gruppo', diario: 'gruppo', foto: 'gruppo', guida: 'guida', contatti: 'guida', aurora: 'guida', strade: 'guida' }
 
 function Trip() {
   const { trip: id = '' } = useParams(), { hash } = useLocation(), s = useStore(), old = Object.hasOwn(OLD, id) ? OLD[id] : undefined
   useEffect(() => { if (old == null) openTrip(id) }, [id, old])
-  if (old != null) return <Navigate replace to={`/${FIRST}/${old}${/^(luoghi|escursioni)$/.test(old) && hash ? '/' + hash.slice(1) : ''}`} />
+  if (old != null) return <Navigate replace to={`/${FIRST}/${old}${old === id && hash ? '/' + hash.slice(1) : ''}`} />
   if (s.trip !== id) return null
   if (s.missing) return <main className="page"><Missing what="questo viaggio" to="/" back="Tutti i viaggi" /></main>
   if (!s.box) return s.offline ? <Stuck /> : <p className="wait" role="status">Carico il viaggio…</p>
@@ -49,7 +50,7 @@ export function App() {
           <Route index element={<Navigate replace to="oggi" />} />
           {sections.map((s) => <Route key={s.id} path={s.path} element={s.page ? <s.page /> : <List s={s} />} />)}
           {sections.filter((s) => !s.page).map((s) => <Route key={s.id} path={s.path + '/:id'} element={<ItemPage s={s} />} />)}
-          {(['prepara', 'gruppo', 'guida'] as const).map((p) => <Route key={p} path={p} element={<Later space={p} />} />)}
+          {(['prepara', 'gruppo', 'guida'] as const).map((p) => <Route key={p} path={p} element={inSpace(p).length ? <Navigate replace to={'../' + pathOf(p)} /> : <Later space={p} />} />)}
           <Route path="*" element={<Missing what="questa pagina" to="../oggi" back="Vai a Oggi" />} />
         </Route>
         <Route path="*" element={<main className="page"><Missing what="questa pagina" to="/" back="Vai all'inizio" /></main>} />
