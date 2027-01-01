@@ -1,0 +1,20 @@
+{
+  "extraKnownMarketplaces": {
+    "egm": {
+      "source": {
+        "source": "github",
+        "repo": "google/elephant-goldfish-model"
+      }
+    },
+    "heydamir": {
+      "source": {
+        "source": "github",
+        "repo": "heydamir/unslop"
+      }
+    }
+  },
+  "enabledPlugins": {
+    "egm@egm": true,
+    "unslop@heydamir": true
+  }
+}
