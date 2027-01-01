@@ -4,7 +4,7 @@ import { photoUrl, useTrip } from '../lib/store.jsx'
 import { DayHead, Editor } from '../components/Card.jsx'
 import { Lightbox, Linkify, PhotoButton } from '../components/ui.jsx'
 import { inEur } from '../lib/costs.js'
-import { eur, isk, lines, today } from '../lib/util.js'
+import { calm, eur, isk, lines, today } from '../lib/util.js'
 
 /* Photos of a day: those added from the day, plus those uploaded on that date (receipts excluded). */
 const dayPhotos = (d, photos) => photos.filter((p) => p.col !== 'costs' && ((p.col === 'days' && p.item === d.id) || (d.date && p.day === d.date)))
@@ -18,7 +18,7 @@ function Day({ d, i, t, onEdit }) {
     e.preventDefault(); if (!txt.trim()) return
     if (await t.add('diary', { day: d.id, text: txt.trim(), by: t.me || '' })) setTxt('') // not saved: keep what was written
   }
-  async function addCost() { onEdit('costs', await t.add('costs', { cur: 'EUR', date: d.date, payer: t.me || '' })) }
+  async function addCost() { onEdit('costs', await t.add('costs', { cur: 'EUR', date: d.date, payer: t.me || '' }), true) }
   return <article id={'g-' + d.id} className={'panel diary' + (d.date === today() ? ' hit' : '')}>
     <DayHead d={d} i={i} as="h2" />
 
@@ -45,16 +45,16 @@ function Day({ d, i, t, onEdit }) {
 
 export default function Diary() {
   const t = useTrip(), loc = useLocation(), days = t.byCol.days || []
-  const [ed, setEd] = useState(null) // [col, id] being edited
+  const [ed, setEd] = useState(null) // [col, id, just created] being edited
   useEffect(() => {
     const id = decodeURIComponent(loc.hash.slice(1)) || (days.find((d) => d.date === today()) ? 'g-' + days.find((d) => d.date === today()).id : '')
-    if (id) setTimeout(() => document.getElementById(id)?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 150)
+    if (id) setTimeout(() => document.getElementById(id)?.scrollIntoView({ block: 'start', behavior: calm() ? 'auto' : 'smooth' }), 150)
   }, [loc.hash]) // eslint-disable-line
   const item = ed && (t.byCol[ed[0]] || []).find((x) => x.id === ed[1])
   return <section className="page narrow">
     <header className="page-head"><div><h1>Diario</h1><p className="lede">Un giorno per pagina: le foto, le note di ognuno e quanto avete speso. Le foto caricate durante un giorno del viaggio compaiono qui da sole.</p></div></header>
-    <div className="diary-list">{days.map((d, i) => <Day key={d.id} d={d} i={i} t={t} onEdit={(c, id) => setEd([c, id])} />)}
+    <div className="diary-list">{days.map((d, i) => <Day key={d.id} d={d} i={i} t={t} onEdit={(...e) => setEd(e)} />)}
       {!days.length && <div className="empty">Prima aggiungete i giorni in <Link to="/itinerario">Itinerario</Link>.</div>}</div>
-    {item && <Editor col={ed[0]} d={item} onClose={() => setEd(null)} />}
+    {item && <Editor col={ed[0]} d={item} fresh={ed[2]} onClose={() => setEd(null)} />}
   </section>
 }

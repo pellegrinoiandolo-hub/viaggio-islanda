@@ -73,7 +73,7 @@ export default function Aurora() {
     <header className="page-head"><div><h1>Aurora boreale</h1>
       <p className="lede">Per vederla servono tre cose insieme: cielo buio, cielo sgombro e un po' di attività solare. Ad agosto la prima è il limite: le notti tornano buie solo per poche ore, e sempre di più verso fine mese.</p></div></header>
 
-    <div className="panel"><h2 className="panel-title">Le prossime notti a {pt.name}</h2>
+    <div className="panel night"><h2 className="panel-title">Le prossime notti a {pt.name}</h2>
       {i0 < 0 && <p className="note">Prima del viaggio mostra Reykjavík, così potete provarla adesso. Durante il viaggio usa il posto di ogni giorno.</p>}
       <div className="aur">{nights.map((n) => <div key={n.day} className={'aur-night ' + n.v[0]}>
         <p className="kicker">{n.day === td ? 'Stanotte' : fdate(n.day, { weekday: 'long', day: 'numeric', month: 'short' })}</p>

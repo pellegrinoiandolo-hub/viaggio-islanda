@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { createClient } from '@supabase/supabase-js'
-import { sha256, shrink, uid } from './util.js'
+import { daysTo, sha256, shrink, uid } from './util.js'
 
 const URL = import.meta.env.VITE_SUPABASE_URL || 'https://osdhetytuawbqwqiraws.supabase.co'
 const KEY = import.meta.env.VITE_SUPABASE_KEY || 'sb_publishable_pRMkRCTGLF0j406AEkZAWQ_aEGPpUp0'
@@ -31,12 +31,12 @@ export function TripProvider({ children }) {
   const [syncedAt, setSyncedAt] = useState(() => +LS.get('isl-sync') || 0)
   const flushing = useRef(null)
   const [join, setJoin] = useState(() => LS.get('isl-join') || '')
-  const [toast, setToast] = useState('')
+  const [toast, setToast] = useState(null) // { t: text, undo }
   const chan = useRef(null)
   const tt = useRef(0)
   const writes = useRef({ n: 0, busy: 0, again: false }) // a state read while a change was being saved is out of date
 
-  const say = useCallback((t) => { setToast(t); clearTimeout(tt.current); tt.current = setTimeout(() => setToast(''), 2600) }, [])
+  const say = useCallback((t, undo) => { setToast({ t, undo }); clearTimeout(tt.current); tt.current = setTimeout(() => setToast(null), undo ? 8000 : 2600) }, [])
 
   const ping = () => chan.current?.send({ type: 'broadcast', event: 'changed', payload: {} })
 
@@ -130,16 +130,25 @@ export function TripProvider({ children }) {
       setK(null); setItems([]); setVotes([]); setPhotos([]); setPending(0); setStatus('locked')
     },
     setMe(n) { LS.set('isl-me', n); setMeState(n) },
-    async put(col, id, patch, o) {
+    async put(col, id, patch, o, ok = 'Salvato') {
       setItems((xs) => { const i = xs.findIndex((x) => x.col === col && x.id === id); const n = [...xs]
         if (i < 0) n.push({ col, id, o: o ?? 0, data: patch }); else n[i] = { ...n[i], o: o ?? n[i].o, data: { ...n[i].data, ...patch } }; return n })
-      return call('put_item', { p_col: col, p_id: id, p_patch: patch, p_o: o ?? null }, 'Salvato')
+      return call('put_item', { p_col: col, p_id: id, p_patch: patch, p_o: o ?? null }, ok)
     },
     async add(col, data) {
       const o = Math.max(0, ...items.filter((x) => x.col === col).map((x) => x.o)) + 1, id = uid()
       return (await api.put(col, id, data, o)) === null ? null : id // null: not saved
     },
-    async del(col, id) { setItems((xs) => xs.filter((x) => !(x.col === col && x.id === id))); return call('del_item', { p_col: col, p_id: id }, 'Eliminato') },
+    async del(col, id, quiet) {
+      const it = items.find((x) => x.col === col && x.id === id), vs = votes.filter((v) => v.col === col && v.item === id) // the database drops the votes too
+      setItems((xs) => xs.filter((x) => !(x.col === col && x.id === id)))
+      if (await call('del_item', { p_col: col, p_id: id }) === null || quiet || !it) return
+      say('Eliminato', async () => {
+        if (await api.put(col, id, it.data, it.o, 'Ripristinato') === null) return
+        setVotes((xs) => [...xs.filter((v) => !(v.col === col && v.item === id)), ...vs])
+        for (const v of vs) await call('set_vote', { p_col: col, p_item: id, p_member: v.member, p_on: true })
+      })
+    },
     async move(col, id, dir) {
       const list = items.filter((x) => x.col === col).sort((a, b) => a.o - b.o), i = list.findIndex((x) => x.id === id), j = i + dir
       if (j < 0 || j >= list.length) return
@@ -198,7 +207,8 @@ export function TripProvider({ children }) {
     sb.rpc('join_member', { k, p_name: join }).then(({ data, error }) => {
       if (!alive || (error && isNet(error))) return // no network: try again next time
       if (error) say('Nome non aggiunto ai partecipanti: ' + error.message)
-      else { if (data && data !== me) api.setMe(data); ping(); load() }
+      else { if (data && data !== me) api.setMe(data); ping(); load()
+        const n = daysTo(info.start); say('Ciao ' + (data || join) + (n > 1 ? `, mancano ${n} giorni` : n === 1 ? ', si parte domani' : '')) }
       LS.set('isl-join', null); setJoin('')
     })
     return () => { alive = false }

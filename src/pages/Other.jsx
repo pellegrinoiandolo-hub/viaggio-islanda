@@ -4,7 +4,7 @@ import { useTrip, photoUrl } from '../lib/store.jsx'
 import { INFO } from '../lib/schema.js'
 import { Confirm, Field, Lightbox, PhotoButton } from '../components/ui.jsx'
 import { fdate } from '../lib/util.js'
-import { NAV } from '../App.jsx'
+import { GROUPS } from '../App.jsx'
 
 export function Photos() {
   const t = useTrip(), [lb, setLb] = useState(null), [q, setQ] = useState('')
@@ -63,7 +63,8 @@ function Install() {
 
 export function More() {
   return <section className="page narrow"><header className="page-head"><div><h1>Altro</h1></div></header>
-    <nav className="more">{NAV.filter((n) => !n.tab).map((n) => <Link key={n.to} to={n.to}><b>{n.label}</b><span>{n.hint}</span></Link>)}</nav></section>
+    <nav aria-label="Altre sezioni">{GROUPS.map(([g, xs]) => [g, xs.filter((n) => !n.tab)]).filter(([, xs]) => xs.length).map(([g, xs]) => <div key={g} className="more-group">{g && <h2>{g}</h2>}
+      <div className="more">{xs.map((n) => <Link key={n.to} to={n.to}><b>{n.label}</b><span>{n.hint}</span></Link>)}</div></div>)}</nav></section>
 }
 
 export function Gate() {

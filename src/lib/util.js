@@ -3,6 +3,7 @@ export const safeUrl = (u) => (/^https:\/\//i.test(u || '') ? u : '')
 export const gq = (q) => 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(q)
 export const ymd = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0')
 export const today = () => ymd(new Date())
+export const daysTo = (s) => s ? Math.round((new Date(s + 'T12:00') - new Date(today() + 'T12:00')) / 864e5) : null
 export const fdate = (s, o = { weekday: 'short', day: 'numeric', month: 'short' }) =>
   s ? new Date(s + 'T12:00').toLocaleDateString('it-IT', o) : ''
 export const dayNum = (s) => { const m = String(s || '').match(/\d+/); return m ? +m[0] : 99 }
@@ -37,6 +38,8 @@ export async function shrink(file) {
 
 /* The places (with coordinates) a variant goes through: each line of `stops` names a place of the Luoghi list (case and accents ignored). */
 const fold = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[ðþæ]/g, (c) => ({ 'ð': 'd', 'þ': 'th', 'æ': 'ae' })[c]).trim()
+export const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches
+
 export function variantStops(v, places) {
   return lines(v?.stops).map((n) => {
     const f = fold(n)

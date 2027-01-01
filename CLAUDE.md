@@ -51,18 +51,33 @@ Serve sia per pianificare (computer) sia come guida in viaggio (telefono).
   immagine dell'ovale aurorale NOAA. Il file Kp di NOAA sta cambiando formato: il codice legge sia il vecchio sia il nuovo.
 - `vercel.json` ha una Content-Security-Policy: un servizio nuovo va aggiunto a `connect-src` (e `img-src` per le immagini), altrimenti il
   browser lo blocca. Le immagini tenute offline dal service worker servono in entrambi. Se cambia il progetto Supabase
-  (`VITE_SUPABASE_URL`) va cambiato anche lì. In `npm run dev` e `preview` la policy non è attiva.
+  (`VITE_SUPABASE_URL`) va cambiato anche lì. In `npm run dev` la policy non è attiva; in `preview` e nelle prove sì.
 - Excel: `write-excel-file`, caricato solo quando si esporta.
 
 ## Design
 - Colori: basalto #1E2326, ghiaccio #E9F1F2, lupino #5B4BA6 (accento), muschio #6E8B3D, zolfo #E3B23C, mare #20546B.
+- Ogni colore ha un ruolo: lupino = azioni, link, selezione e numero del giorno; muschio = fatto, a favore; mare = date, zone e importi
+  (`--sea-ink`); zolfo = chicche e avvisi (`--warn`); lava = emergenze, debiti, contro. Mai una barra colorata su un solo lato di un riquadro.
+- Le prossime notti in Aurora (`.night`) restano scure anche nel tema chiaro.
 - Caratteri: Archivo stretto (titoli, interfaccia) + Literata (testi lunghi).
 - Desktop: barra laterale e foto grandi. Mobile: menu in basso con Oggi, Itinerario, Luoghi, Spese, Altro.
 - Testo sopra lupino, muschio e lava: sempre `var(--lupine-ink)` (bianco in chiaro, scuro nel tema scuro), mai `#fff`.
 - Spaziature a multipli di 4 px (2 e 6 solo dentro i controlli); testi piccoli 12, 14, 16, 18 px.
-- Il titolo di un giorno è sempre `DayHead` (`Card.jsx`): numero nel cerchio viola, lo stesso segno della mappa.
+- Il titolo di un giorno è sempre `DayHead` (`Card.jsx`): numero nel cerchio viola, lo stesso segno della mappa. Unica eccezione: Oggi
+  durante il viaggio, dove titolo e data sono già nella foto (`DayBody bare`).
+- Durante il viaggio Oggi mostra subito il programma e poi il 112; i conteggi dei preparativi compaiono solo prima della partenza.
+- Le sezioni stanno in gruppi (`GROUPS` in `App.jsx`), usati dal menu e dalla pagina Altro.
+- Una voce nuova chiusa senza scrivere niente viene eliminata (`Editor fresh`). Ogni eliminazione di una voce si può annullare dal messaggio (`say(testo, undo)`).
 - Finestre (`Sheet`, `Lightbox`): `useDialog` in `ui.jsx` gestisce focus, Tab ed Esc.
+- Movimento: solo per spiegare un cambiamento (strada che si traccia, finestre, spunte, barre), 120-320 ms, curva `--ease`. Con
+  "riduci movimento" restano dissolvenze e colori. Le barre usano `scale`, non `width`. Nelle prove aspettare `document.getAnimations()`.
+- `Sky` in `Card.jsx`: le 24 ore del giorno come cielo (notte, crepuscolo, luce), calcolate con `sun.js`. Messaggi speciali solo per traguardi veri
+  (ultima cosa in valigia, ultima prenotazione), mai a ogni clic.
 - Evitare: maiuscoletto sulle etichette, schede tutte uguali con ombre, emoji come icone.
 
 ## Comandi
 - `npm install`, `npm run dev`, `npm run build`.
+- `npm test`: costruisce il sito e lancia tutte le prove in `tests/` (Playwright). `npx playwright test -g mappa` ne lancia una parte sull'ultima build.
+  Sul proprio computer serve una volta `npx playwright install chromium`.
+- Le prove usano un server finto e dati inventati (`tests/site.js`): non toccano mai il database vero. Il repository è pubblico:
+  non metterci dati reali del viaggio, nemmeno nelle prove.

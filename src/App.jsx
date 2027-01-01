@@ -18,26 +18,37 @@ const I = {
 }
 const Icon = ({ d }) => <svg viewBox="0 0 24 24" aria-hidden="true"><path d={d} /></svg>
 
-export const NAV = [
-  { to: '/', label: 'Oggi', tab: I.home, end: true },
-  { to: '/itinerario', label: 'Itinerario', tab: I.plan },
-  { to: '/luoghi', label: 'Luoghi', tab: I.place },
-  { to: '/mappa', label: 'Mappa', hint: 'Tappe, chicche, sentieri e servizi' },
-  { to: '/aurora', label: 'Aurora boreale', hint: 'Buio, nuvole e attività di ogni notte' },
-  { to: '/varianti', label: 'Varianti', hint: 'Altri itinerari e piani B' },
-  { to: '/escursioni', label: 'Escursioni', hint: 'Sentieri, distanze e voti' },
-  { to: '/alloggi', label: 'Alloggi', hint: 'Opzioni, voti e prenotazioni' },
-  { to: '/prenotazioni', label: 'Da prenotare', hint: 'Cosa manca prima di partire' },
-  { to: '/spese', label: 'Spese', tab: I.euro },
-  { to: '/bagaglio', label: 'Bagaglio', hint: 'Lista comune e personale' },
-  { to: '/acquisti', label: 'Da comprare', hint: 'Prima di partire, da assaggiare, ricordi' },
-  { to: '/diario', label: 'Diario', hint: 'Foto, note e spese di ogni giorno' },
-  { to: '/foto', label: 'Foto', hint: 'La galleria del gruppo' },
-  { to: '/guida', label: 'Guida pratica', hint: 'Guida, soldi, meteo, sicurezza' },
-  { to: '/contatti', label: 'Contatti', hint: 'Numeri utili' },
-  { to: '/idee', label: 'Idee', hint: 'Proposte da votare' },
-  { to: '/impostazioni', label: 'Impostazioni', hint: 'Date, partecipanti, chi sei' },
+export const GROUPS = [
+  ['', [
+    { to: '/', label: 'Oggi', tab: I.home, end: true },
+  ]],
+  ['Il viaggio', [
+    { to: '/itinerario', label: 'Itinerario', tab: I.plan },
+    { to: '/luoghi', label: 'Luoghi', tab: I.place },
+    { to: '/mappa', label: 'Mappa', hint: 'Tappe, chicche, sentieri e servizi' },
+    { to: '/escursioni', label: 'Escursioni', hint: 'Sentieri, distanze e voti' },
+    { to: '/varianti', label: 'Varianti', hint: 'Altri itinerari e piani B' },
+    { to: '/idee', label: 'Idee', hint: 'Proposte da votare' },
+  ]],
+  ['Da organizzare', [
+    { to: '/prenotazioni', label: 'Da prenotare', hint: 'Cosa manca prima di partire' },
+    { to: '/alloggi', label: 'Alloggi', hint: 'Opzioni, voti e prenotazioni' },
+    { to: '/spese', label: 'Spese', tab: I.euro },
+    { to: '/bagaglio', label: 'Bagaglio', hint: 'Lista comune e personale' },
+    { to: '/acquisti', label: 'Da comprare', hint: 'Prima di partire, da assaggiare, ricordi' },
+  ]],
+  ['Sul posto', [
+    { to: '/aurora', label: 'Aurora boreale', hint: 'Buio, nuvole e attività di ogni notte' },
+    { to: '/guida', label: 'Guida pratica', hint: 'Guida, soldi, meteo, sicurezza' },
+    { to: '/contatti', label: 'Contatti', hint: 'Numeri utili' },
+    { to: '/diario', label: 'Diario', hint: 'Foto, note e spese di ogni giorno' },
+    { to: '/foto', label: 'Foto', hint: 'La galleria del gruppo' },
+  ]],
+  ['', [
+    { to: '/impostazioni', label: 'Impostazioni', hint: 'Date, partecipanti, chi sei' },
+  ]],
 ]
+export const NAV = GROUPS.flatMap(([, xs]) => xs)
 const COL_ROUTES = { itinerario: 'days', luoghi: 'places', escursioni: 'hikes', alloggi: 'stays', prenotazioni: 'tasks', spese: 'costs', bagaglio: 'pack', varianti: 'variants', acquisti: 'shop', guida: 'guide', contatti: 'contacts', idee: 'ideas' }
 
 /* A page that breaks shows a message, not a blank screen: menu and the other pages keep working. */
@@ -66,7 +77,8 @@ function Shell() {
     <a className="skip" href="#main">Vai al contenuto</a>
     <aside className="side">
       <NavLink to="/" className="brand">{t.info.name || 'Islanda 2027'}</NavLink>
-      <nav aria-label="Sezioni">{NAV.map((n) => <NavLink key={n.to} to={n.to} end={n.end}>{n.label}</NavLink>)}</nav>
+      <nav aria-label="Sezioni">{GROUPS.map(([g, xs], i) => <div key={i} role={g ? 'group' : undefined} aria-label={g || undefined}>{g && <p aria-hidden="true">{g}</p>}
+        {xs.map((n) => <NavLink key={n.to} to={n.to} end={n.end}>{n.label}</NavLink>)}</div>)}</nav>
       {t.me && <p className="side-me">Sei {t.me}</p>}
     </aside>
     <main id="main" tabIndex={-1}>

@@ -6,23 +6,24 @@ import { scene } from '../lib/scene.js'
 /* Dialogs: focus moves in, stays in while open and goes back on close; Escape closes only the one on top. */
 const open = []
 function useDialog(onClose) {
-  const ref = useRef(null), close = useRef(onClose)
+  const ref = useRef(null), close = useRef(onClose), going = useRef(0)
   useEffect(() => { close.current = onClose })
+  const leave = () => { if (going.current) return; ref.current.closest('.sheet-bg, .lightbox').classList.add('out'); going.current = setTimeout(() => close.current(), 160) } // same time as .out in styles.css
   useEffect(() => {
     const el = ref.current, before = document.activeElement
-    open.push(el); document.body.classList.add('noscroll'); el.focus()
+    open.push(el); document.body.classList.add('noscroll'); el.focus({ preventScroll: true })
     const k = (e) => {
       if (open[open.length - 1] !== el) return
-      if (e.key === 'Escape') { document.activeElement?.blur?.(); close.current() } // blur first: it saves the field being typed in
+      if (e.key === 'Escape') { document.activeElement?.blur?.(); leave() } // blur first: it saves the field being typed in
       if (e.key !== 'Tab') return
       const f = [...el.querySelectorAll('a[href], button:not(:disabled), input:not([hidden]), select, textarea')], a = document.activeElement
       if (!f.length) return
       if (!el.contains(a) || a === (e.shiftKey ? f[0] : f[f.length - 1]) || (e.shiftKey && a === el)) { e.preventDefault(); (e.shiftKey ? f[f.length - 1] : f[0]).focus() }
     }
     addEventListener('keydown', k)
-    return () => { removeEventListener('keydown', k); open.splice(open.indexOf(el), 1); if (!open.length) document.body.classList.remove('noscroll'); before?.isConnected && before.focus({ preventScroll: true }) }
-  }, [])
-  return ref
+    return () => { clearTimeout(going.current); going.current = 0; removeEventListener('keydown', k); open.splice(open.indexOf(el), 1); if (!open.length) document.body.classList.remove('noscroll'); before?.isConnected && before.focus({ preventScroll: true }) }
+  }, []) // eslint-disable-line
+  return [ref, leave]
 }
 
 export function Linkify({ text }) {
@@ -41,11 +42,11 @@ export function Cover({ photos = [], img, credit, sceneKind, seed, title, big, o
   const svg = !src && sceneKind ? scene(sceneKind, seed || title || 'x') : ''
   if (!src && !svg) return children ? <div className="cover cover-empty">{children}</div> : null
   return (
-    <div className={'cover' + (big ? ' cover-big' : '') + (p ? ' zoom' : '')} onClick={p ? onOpen : undefined}
-      {...(p ? { role: 'button', tabIndex: 0, 'aria-label': 'Apri le foto', onKeyDown: (e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), onOpen?.()) } : {})}>
+    <div className={'cover' + (big ? ' cover-big' : '') + (p ? ' zoom' : '')} onClick={p ? onOpen : undefined}>
       {svg && <div className="svg" dangerouslySetInnerHTML={{ __html: svg }} />}
       {src && <img src={src} alt={p?.cap || title || ''} loading="lazy" />}
       {!p && src && safeUrl(credit) && <a className="credit" href={credit} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()}>Foto: Wikimedia Commons</a>}
+      {p && <button className="cover-open" aria-label="Apri le foto" />}{/* its click reaches the div; a title inside the cover stays a title */}
       {photos.length > 1 && <span className="count">{photos.length} foto</span>}
       {children}
     </div>
@@ -61,7 +62,7 @@ export function PhotoButton({ target, label = 'Aggiungi foto', className = 'btn-
 }
 
 export function Lightbox({ list, index, onClose }) {
-  const [i, setI] = useState(index), ref = useDialog(onClose)
+  const [i, setI] = useState(index), [ref, leave] = useDialog(onClose)
   useEffect(() => {
     const k = (e) => { if (e.key === 'ArrowRight') setI((x) => (x + 1) % list.length); if (e.key === 'ArrowLeft') setI((x) => (x - 1 + list.length) % list.length) }
     addEventListener('keydown', k); return () => removeEventListener('keydown', k)
@@ -69,12 +70,12 @@ export function Lightbox({ list, index, onClose }) {
   useEffect(() => { if (!list[i]) onClose() }) // the photo was deleted by someone else
   const p = list[i] || {}
   return (
-    <div ref={ref} tabIndex={-1} className="lightbox" role="dialog" aria-modal="true" aria-label="Foto" onClick={(e) => e.target === e.currentTarget && onClose()}>
+    <div ref={ref} tabIndex={-1} className="lightbox" role="dialog" aria-modal="true" aria-label="Foto" onClick={(e) => e.target === e.currentTarget && leave()}>
       {p.path && <img src={photoUrl(p.path)} alt={p.cap || p.label || 'Foto'} />}
       <p>{[p.cap, p.label, p.by].filter(Boolean).join(' – ')}{list.length > 1 && ` (${i + 1} di ${list.length})`}</p>
       <div className="lb-nav">
         {list.length > 1 && <button onClick={() => setI((i - 1 + list.length) % list.length)} aria-label="Foto precedente">‹</button>}
-        <button onClick={onClose}>Chiudi</button>
+        <button onClick={leave}>Chiudi</button>
         {list.length > 1 && <button onClick={() => setI((i + 1) % list.length)} aria-label="Foto successiva">›</button>}
       </div>
     </div>
@@ -107,11 +108,11 @@ export function Field({ f, value, onSave, members }) {
 }
 
 export function Sheet({ title, onClose, children, actions }) {
-  const ref = useDialog(onClose)
+  const [ref, leave] = useDialog(onClose)
   return (
-    <div className="sheet-bg" onClick={(e) => e.target === e.currentTarget && onClose()}>
+    <div className="sheet-bg" onClick={(e) => e.target === e.currentTarget && leave()}>
       <div ref={ref} tabIndex={-1} className="sheet" role="dialog" aria-modal="true" aria-label={title}>
-        <header><h2>{title}</h2><button className="btn" onClick={onClose}>Fatto</button></header>
+        <header><h2>{title}</h2><button className="btn" onClick={leave}>Fatto</button></header>
         <div className="sheet-body">{children}</div>
         {actions && <footer>{actions}</footer>}
       </div>
@@ -125,4 +126,4 @@ export function Confirm({ label, onYes, className = 'btn-quiet danger' }) {
   return <button type="button" className={className + (arm ? ' armed' : '')} onClick={() => arm ? onYes() : setArm(true)}>{arm ? 'Tocca di nuovo per confermare' : label}</button>
 }
 
-export function Toast() { const { toast } = useTrip(); return <div className={'toast' + (toast ? ' on' : '')} role="status" aria-live="polite">{toast}</div> }
+export function Toast() { const { toast, say } = useTrip(); return <div className={'toast' + (toast ? ' on' : '')} role="status" aria-live="polite">{toast?.t}{toast?.undo && <button onClick={() => { say('Ripristino…'); toast.undo() }}>Annulla</button>}</div> }
