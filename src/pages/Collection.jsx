@@ -14,10 +14,10 @@ function Costs({ t }) {
   const b = +t.info.budget || 0, mine = t.me in owed, share = mine ? owed[t.me] : tot / (m.length || 1)
   return <div className="summary costs">
     <div className="figure"><b>{eur(tot)}</b><span>speso in tutto</span></div>
-    <div className="figure"><b>{eur(share)}</b><span>{mine ? 'la tua parte' : 'in media a testa'}{b ? ' su ' + eur(b) : ''}</span>{b > 0 && <div className="bar"><i style={{ width: Math.min(100, share / b * 100) + '%' }} /></div>}</div>
+    <div className="figure"><b>{eur(share)}</b><span>{mine ? 'la tua parte' : 'in media a testa'}{b ? ' su ' + eur(b) : ''}</span>{b > 0 && <div className={'bar' + (share > b ? ' over' : ' data')}><i style={{ width: Math.min(100, share / b * 100) + '%' }} /></div>}</div>
     <div className="panel balances"><h2 className="sub">Saldi</h2>{bal.length ? bal.map(([x, v]) => <div className="bal two" key={x}><span className="bal-who"><span>{x}</span><span className="note">ha pagato {eur(paid[x])}, sua parte {eur(owed[x])}</span></span>{Math.abs(v) < 0.5 ? <b>{eur(0)}</b> : <b className={v > 0 ? 'pos' : 'neg'}>{v > 0 ? '+' : ''}{eur(v)}</b>}</div>) : <p className="note">Aggiungi i partecipanti in Impostazioni.</p>}
       <div className="moves">{moves.length ? moves.map(([a, c, x]) => <p key={a + c}>{a} dà {eur(x)} a {c}</p>) : <p className="note">Siete in pari.</p>}</div></div>
-    <div className="panel"><h2 className="sub">Per categoria</h2>{Object.entries(cats).sort((a, b) => b[1] - a[1]).map(([k, v]) => <div className="bal" key={k}><span>{k}</span><div className="bar"><i style={{ width: v / cmax * 100 + '%' }} /></div><b>{eur(v)}</b></div>)}{!C.length && <p className="note">Nessuna spesa ancora.</p>}</div>
+    <div className="panel"><h2 className="sub">Per categoria</h2>{Object.entries(cats).sort((a, b) => b[1] - a[1]).map(([k, v]) => <div className="bal" key={k}><span>{k}</span><div className="bar data"><i style={{ width: v / cmax * 100 + '%' }} /></div><b>{eur(v)}</b></div>)}{!C.length && <p className="note">Nessuna spesa ancora.</p>}</div>
   </div>
 }
 

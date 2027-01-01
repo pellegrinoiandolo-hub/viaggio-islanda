@@ -48,7 +48,7 @@ export default function Home() {
         {d && <div className="panel today"><DayBody d={d} i={i} as="h2" />
           {inTrip && days[i + 1] && <p className="note">Domani: {days[i + 1].title}{days[i + 1].base ? ', notte a ' + days[i + 1].base : ''}</p>}
           <p className="links"><Link to="/itinerario">Tutto l'itinerario</Link>{inTrip && <Link to={'/diario#g-' + d.id}>Diario di oggi</Link>}</p></div>}
-        {gems.length > 0 && <div className="panel"><h2 className="panel-title">{inTrip ? 'Chicche di oggi' : 'Chicche del primo giorno'}</h2>
+        {gems.length > 0 && <div className="panel"><h2 className="panel-title"><i className="key gem" /> {inTrip ? 'Chicche di oggi' : 'Chicche del primo giorno'}</h2>
           <ul className="plain">{gems.map((p) => <li key={p.id}><Link to={'/luoghi#' + p.id}>{p.name}</Link>{p.time && <span className="note"> {p.time}</span>}</li>)}</ul>
           <p className="links"><Link to={'/mappa?g=' + (i + 1)}>Sulla mappa</Link><Link to="/luoghi">Tutti i luoghi</Link></p></div>}
         <Weather days={days} places={places.filter((p) => !p.gem)} start={i} />

@@ -56,6 +56,9 @@ Serve sia per pianificare (computer) sia come guida in viaggio (telefono).
 
 ## Design
 - Colori: basalto #1E2326, ghiaccio #E9F1F2, lupino #5B4BA6 (accento), muschio #6E8B3D, zolfo #E3B23C, mare #20546B.
+- Ogni colore ha un ruolo: lupino = azioni, link, selezione e numero del giorno; muschio = fatto, a favore; mare = date, zone e importi
+  (`--sea-ink`); zolfo = chicche e avvisi (`--warn`); lava = emergenze, debiti, contro. Mai una barra colorata su un solo lato di un riquadro.
+- Le prossime notti in Aurora (`.night`) restano scure anche nel tema chiaro.
 - Caratteri: Archivo stretto (titoli, interfaccia) + Literata (testi lunghi).
 - Desktop: barra laterale e foto grandi. Mobile: menu in basso con Oggi, Itinerario, Luoghi, Spese, Altro.
 - Testo sopra lupino, muschio e lava: sempre `var(--lupine-ink)` (bianco in chiaro, scuro nel tema scuro), mai `#fff`.
