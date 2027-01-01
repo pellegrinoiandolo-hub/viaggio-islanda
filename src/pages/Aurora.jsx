@@ -79,7 +79,7 @@ export default function Aurora() {
         <p className="kicker">{n.day === td ? 'Stanotte' : fdate(n.day, { weekday: 'long', day: 'numeric', month: 'short' })}</p>
         <p className="aur-v">{n.v[1]}</p>
         <p className="note">{n.l?.dark ? 'Buio dalle ' + hm(n.l.dark[0]) + ' alle ' + hm(n.l.dark[1]) : nightWord(n.l)}</p>
-        <p className="note">Attività (Kp): <b>{n.kp != null ? n.kp.toFixed(1) : '—'}</b> · Nuvole: <b>{n.avg != null ? n.avg + '%' : '—'}</b></p>
+        <p className="note">Attività (Kp): <b>{n.kp != null ? n.kp.toFixed(1).replace('.', ',') : '—'}</b> · Nuvole: <b>{n.avg != null ? n.avg + '%' : '—'}</b></p>
         {n.hrs.length > 0 && <div className="aur-hrs" aria-label="Nuvole ora per ora">{n.hrs.map(([tt, c]) => <span key={tt} title={hm(new Date(tt)) + ': ' + c + '% di nuvole'}><i style={{ opacity: 0.15 + c / 120 }} /><small>{hm(new Date(tt)).slice(0, 2)}</small></span>)}</div>}
       </div>)}</div>
       {err && <p className="note">Alcuni dati non sono arrivati: senza rete restano quelli dell'ultima volta.</p>}

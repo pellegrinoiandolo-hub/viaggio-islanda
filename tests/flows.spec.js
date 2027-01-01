@@ -171,7 +171,7 @@ test.describe('aurora', () => {
   for (const oldKp of [true, false]) test('previsione con il formato NOAA ' + (oldKp ? 'vecchio' : 'nuovo'), async ({ page, server }) => {
     server.now = '2031-09-20T20:00:00Z'; server.oldKp = oldKp
     await page.clock.setFixedTime(new Date(server.now)); await page.goto('/aurora')
-    await expect(page.locator('.aur-night').first()).toContainText('Buone probabilità'); await expect(page.locator('.aur-night').first()).toContainText('4.0')
+    await expect(page.locator('.aur-night').first()).toContainText('Buone probabilità'); await expect(page.locator('.aur-night').first()).toContainText('4,0')
   })
   test("all'una di notte la notte in corso è ancora stanotte", async ({ page, server }) => {
     server.now = '2031-09-20T01:00:00Z'
