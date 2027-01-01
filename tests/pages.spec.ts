@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 import { expect, ISL, LONG, test } from './site'
 
-const PAGES = ['oggi', 'viaggio?g=2', 'viaggio?g=2&vista=mappa', 'luoghi', 'luoghi/places2', 'luoghi/places5', 'varianti/variants1', 'escursioni/hikes1', 'prenotazioni', 'prenotazioni/tasks3', 'alloggi', 'alloggi/stays1', 'bagaglio', 'acquisti', 'pronti', 'spese', 'spese/costs2', 'foto', 'diario?g=1', 'idee', 'idee/ideas1', 'boh']
+const PAGES = ['oggi', 'viaggio?g=2', 'viaggio?g=2&vista=mappa', 'luoghi', 'luoghi/places2', 'luoghi/places5', 'varianti/variants1', 'escursioni/hikes1', 'prenotazioni', 'prenotazioni/tasks3', 'alloggi', 'alloggi/stays1', 'bagaglio', 'acquisti', 'pronti', 'spese', 'spese/costs2', 'foto', 'diario?g=1', 'idee', 'idee/ideas1', 'consigli', 'consigli/guide1', 'contatti', 'contatti/contacts1', 'strade', 'aurora', 'boh']
 const look = (page: Page) => new AxeBuilder({ page: page as any }).analyze().then((r) => r.violations.map((v) => `${v.id} ${v.nodes.map((n) => n.target.join(' ')).slice(0, 3).join(' | ')}`))
 const still = (page: Page) => page.evaluate(async () => { // il cambio di tema fa partire le dissolvenze al disegno successivo
   for (const _ of [1, 2]) await new Promise(requestAnimationFrame)

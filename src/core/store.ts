@@ -1,11 +1,12 @@
 import { useMemo, useSyncExternalStore } from 'react'
 import { kv, outbox } from './kv'
+import { extraOf, packOf, PACKS } from './packs'
 import { forget, takeover } from './legacy'
 import { keepPhotos } from './photos'
 import { keyFor, photoUrl, rpc, sb } from './remote'
 import type { Box, Item, Row, Trip } from './types'
 import { shrink } from './upload'
-import { isDate, lines, sha256, str, today, uid } from './util'
+import { isDate, lines, sha256, str, telOf, today, uid } from './util'
 
 /* Lo stato dell'app, fuori da React. Regole: ogni modifica si vede subito e passa dalla coda; la coda parte in ordine e prima
    di ogni lettura; una lettura cominciata prima di una modifica si butta. */
@@ -29,8 +30,9 @@ export function say(text: string, undo?: () => void) {
   hide = window.setTimeout(() => set({ toast: null }), undo ? 8000 : 3500)
 }
 
-const toTrip = (id: string, d: Record<string, unknown>): Trip => ({ id, name: str(d.name) || id, start: isDate(d.start) ? d.start : undefined, end: isDate(d.end) ? d.end : undefined,
-  members: lines(d.members), budget: Number(d.budget) || undefined, rate: Number(d.rate) || undefined, currency: str(d.currency).toUpperCase() || (d.rate ? 'ISK' : undefined), pack: str(d.pack) || undefined, archived: !!d.archived })
+const toTrip = (id: string, d: Record<string, unknown>): Trip => { const pack = packOf(id, d); return { id, name: str(d.name) || id, start: isDate(d.start) ? d.start : undefined, end: isDate(d.end) ? d.end : undefined,
+  members: lines(d.members), budget: Number(d.budget) || undefined, rate: Number(d.rate) || undefined, currency: str(d.currency).toUpperCase() || PACKS[pack]?.currency, pack: pack || undefined, archived: !!d.archived,
+  dest: str(d.dest) || undefined, color: str(d.color) || undefined, cover: str(d.cover) || undefined, extra: extraOf(pack, d), sos: telOf(d.sos) || '112' } }
 const save = () => { if (S.trip && S.box) kv.set('state:' + S.trip, { box: S.box, at: S.syncedAt }) }
 
 /* ---- invio ---- */

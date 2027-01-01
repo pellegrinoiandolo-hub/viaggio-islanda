@@ -2,17 +2,17 @@ import { kv } from './kv'
 import { wanted, keepPhotos } from './photos'
 import { gemsOf, mapKey, skyOf, stopsOf } from './plan'
 import { refresh } from './store'
-import type { Box, Item } from './types'
+import type { Box, Check, Ctx, Item, Section } from './types'
 import { isDate, point, today, ymd } from './util'
 import { skyKey, weather, type Weather } from './weather'
 
-export type Check = { name: string; ok: boolean | null; text: string; day?: number }
 const ahead = (n: number) => { const d = new Date(); d.setDate(d.getDate() + n); return ymd(d) }
 /* Open-Meteo prevede 16 giorni, oggi compreso. */
 const skies = (days: Item[], places: Item[]) => days.flatMap((d, i) => { const at = skyOf(stopsOf({ n: i + 1 }, places)); return at && isDate(d.date) && d.date >= today() && d.date <= ahead(15) ? [{ at, date: d.date }] : [] })
 const keysOf = async (name: string) => new Set('caches' in window && (await caches.has(name)) ? (await (await caches.open(name)).keys()).map((r) => r.url) : [])
 /* Cosa c'è davvero su questo telefono, guardando le memorie. `null`: non si può ancora avere. */
-export async function inspect(trip: string, box: Box, days: Item[], places: Item[], pending: number): Promise<Check[]> {
+export async function inspect(t: Ctx, box: Box, pending: number, sections: Section[]): Promise<Check[]> {
+  const trip = t.trip.id, days = t.col('days'), places = t.col('places')
   const app = !!(await navigator.serviceWorker?.getRegistration())?.active && (await caches.keys()).some((k) => k.startsWith('app-'))
   const had = await kv.get<{ at: number }>('state:' + trip), pics = await keysOf('foto-v1'), want = wanted(box), got = want.filter((u) => pics.has(u)).length
   const sky = skies(days, places), fresh = (await Promise.all(sky.map((s) => kv.get<Weather>(skyKey(s.at, s.date))))).filter((w) => w && Date.now() - w.at < 864e5).length
@@ -26,9 +26,10 @@ export async function inspect(trip: string, box: Box, days: Item[], places: Item
     { name: 'Foto', ok: got === want.length, text: want.length ? `${got} su ${want.length}` : 'Nessuna da salvare' },
     { name: 'Meteo', ok: sky.length ? fresh === sky.length : null, text: sky.length ? `${fresh} giorni su ${sky.length}, per i prossimi 16` : 'Si può avere da 16 giorni prima' },
     { name: 'Mappa', ok: maps.length ? !lost : null, text: maps.length ? `${open} ${open === 1 ? 'giorno' : 'giorni'} su ${maps.length}. Si salva aprendo la mappa di ogni giorno` : 'Nessuna tappa con una posizione', day: lost?.n },
+    ...(await Promise.all(sections.map((s) => s.keep?.check(t)))).filter((c) => c != null),
   ]
 }
-export async function download(box: Box, days: Item[], places: Item[]) {
+export async function download(t: Ctx, box: Box, sections: Section[]) {
   navigator.storage?.persist?.().catch(() => {}) // chiede al telefono di non buttare le copie quando manca spazio
-  await Promise.all([refresh(), keepPhotos(box, true), ...skies(days, places).map((s) => weather(s.at, s.date))])
+  await Promise.all([refresh(), keepPhotos(box, true), ...skies(t.col('days'), t.col('places')).map((s) => weather(s.at, s.date)), ...sections.map((s) => s.keep?.get(t).catch(() => {}))])
 }

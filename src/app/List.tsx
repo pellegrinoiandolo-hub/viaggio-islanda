@@ -27,7 +27,7 @@ export function List({ s }: { s: Section }) {
   const groups: [string, Item[]][] = top ? [['', [...all].sort((a, b) => likes(b) - likes(a))]] : split(s, all)
   return <div className="body">
     <header className="head"><h1>{s.title}</h1><AddButton s={s} /></header>
-    {s.Head && any && <s.Head />}
+    {s.Head && <s.Head />}
     {any && (s.who || s.votes) && <div className="row tools">
       {s.who && <label className="field"><span>{s.fields.find((f) => f.k === s.who)!.label}</span><select value={who} onChange={(e) => set('chi', e.target.value)}><option value="">Tutte le persone</option>{trip.members.map((m) => <option key={m}>{m}</option>)}</select></label>}
       {s.votes && <div className="seg"><button type="button" aria-pressed={!top} onClick={() => set('ordine', '')}>In ordine</button><button type="button" aria-pressed={top} onClick={() => set('ordine', 'voti')}>Più votati</button></div>}</div>}

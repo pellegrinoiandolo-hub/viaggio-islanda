@@ -3,11 +3,15 @@ export const lines = (v: unknown) => str(v).split('\n').map((s) => s.trim()).fil
 /* Per confrontare i nomi: senza accenti, maiuscole e lettere islandesi. */
 export const fold = (v: unknown) => str(v).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[ðþæøß]/g, (c) => ({ ð: 'd', þ: 'th', æ: 'ae', ø: 'o', ß: 'ss' })[c]!)
 export const safeUrl = (v: unknown) => (/^https:\/\//i.test(str(v)) ? str(v) : '')
+/* Il primo numero di telefono dentro un testo, pronto per tel: */
+export const telOf = (v: unknown) => (str(v).match(/\+?\d(?:[\d\s().-]*\d)?/)?.[0] ?? '').replace(/[^+\d]/g, '')
 export const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7)
 export const ymd = (d: Date) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0')
 export const today = () => ymd(new Date())
 export const isDate = (v: unknown): v is string => /^\d{4}-\d{2}-\d{2}$/.test(str(v)) && !isNaN(+new Date(str(v) + 'T12:00'))
 export const fdate = (s: unknown, o: Intl.DateTimeFormatOptions = { weekday: 'long', day: 'numeric', month: 'long' }) => (isDate(s) ? new Date(s + 'T12:00').toLocaleDateString('it-IT', o) : '')
+/* "venerdì 1 agosto, 20:15" */
+export const longTime = (ms: number) => new Date(ms).toLocaleString('it-IT', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })
 export const upper = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 /* "Giorno 4" e "4" sono lo stesso giorno; senza un numero, nessun giorno. */
 export const dayNum = (v: unknown) => { const m = str(v).match(/\d+/); return m ? +m[0] : 0 }

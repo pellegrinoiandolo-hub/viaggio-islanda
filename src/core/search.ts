@@ -1,7 +1,7 @@
 import type { Item, Section } from './types'
 import { fold, lines } from './util'
 
-const AREA = /^(text|area|select|member|memall|memset)$/, HIDE = /^(img|credit)$/
+const AREA = /^(text|area|select|member|memall|memset|tel|mail)$/, HIDE = /^(img|credit)$/
 export type Hit = { s: Section; i: Item; where: string }
 /* Cerca tutte le parole in tutte le voci. `where`: la riga trovata, se non è nel nome. */
 export function search(q: string, sections: Section[], col: (c: string) => Item[]): Hit[] {

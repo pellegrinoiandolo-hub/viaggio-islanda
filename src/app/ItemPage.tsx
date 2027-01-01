@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { coverOf, DAY_COLORS } from '../core/plan'
 import { useTrip } from '../core/store'
 import type { Section } from '../core/types'
-import { dayNum, fdate, goTo, lines, point, safeUrl, str } from '../core/util'
+import { dayNum, fdate, goTo, lines, point, safeUrl, str, telOf } from '../core/util'
 import { Button } from '../ui/Button'
 import { Icon } from '../ui/Icon'
 import { Img } from '../ui/Img'
@@ -41,7 +41,7 @@ export function ItemPage({ s }: { s: Section }) {
         {f.list && l.length > 1 ? <ul className="dots">{l.map((x, j) => <li key={j}><Linkify text={x} /></li>)}</ul> : l.map((x, j) => <p key={j}><Linkify text={x} /></p>)}</section> })}
         {texts.filter((f) => f.fold).map((f) => <details key={f.k}><summary>{f.label}</summary>{lines(i[f.k]).map((x, j) => <p key={j}><Linkify text={x} /></p>)}</details>)}
         {likes.length > 0 && <p className="mu">Piace a {likes.join(', ')}</p>}</div>
-      <aside>{facts.length > 0 && <dl>{facts.map((f) => <div key={f.k}><dt>{f.label}</dt><dd>{f.type === 'date' ? fdate(i[f.k]) : f.type === 'num' ? Number(i[f.k]).toLocaleString('it-IT') : lines(i[f.k]).join(', ')}</dd></div>)}</dl>}
+      <aside>{facts.length > 0 && <dl>{facts.map((f) => <div key={f.k}><dt>{f.label}</dt><dd>{f.type === 'tel' && telOf(i[f.k]) ? <a href={'tel:' + telOf(i[f.k])}>{str(i[f.k])}</a> : f.type === 'mail' && str(i[f.k]).includes('@') ? <a href={'mailto:' + str(i[f.k])}>{str(i[f.k])}</a> : f.type === 'date' ? fdate(i[f.k]) : f.type === 'num' ? Number(i[f.k]).toLocaleString('it-IT') : lines(i[f.k]).join(', ')}</dd></div>)}</dl>}
         {links.map((f) => <a key={f.k} href={safeUrl(i[f.k])} target="_blank" rel="noopener noreferrer">{f.label}</a>)}
         <Button onClick={() => setEdit(true)}><Icon name="pencil" size={18} />Modifica</Button></aside>
     </div>

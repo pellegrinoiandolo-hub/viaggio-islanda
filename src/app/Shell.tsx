@@ -1,18 +1,19 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, Outlet, useLocation, useParams } from 'react-router-dom'
-import { inSpace, sections } from '../core/sections'
+import { inSpace } from '../core/sections'
 import { useTrip } from '../core/store'
 import { Icon } from '../ui/Icon'
 import { pathOf, SPACES } from './spaces'
 import { Quick } from './Quick'
 import { Search } from './Search'
 import { TripMenu } from './TripMenu'
+import { useSections } from './useSections'
 
 export function Shell() {
-  const { trip: id = '' } = useParams(), { pathname } = useLocation(), { trip } = useTrip()
+  const { trip: id = '' } = useParams(), { pathname } = useLocation(), { trip } = useTrip(), sections = useSections()
   const [menu, setMenu] = useState<'' | 'trip' | 'search' | 'add'>(''), main = useRef<HTMLElement>(null), first = useRef(pathname)
   const here = decodeURI(pathname).split('/')[2] || '', section = sections.find((s) => s.path === here), space = section?.space ?? SPACES.find((s) => s.id === here)?.id
-  const subs = space ? inSpace(space) : []
+  const subs = space ? inSpace(sections, space) : []
   const title = section?.title || SPACES.find((s) => s.id === space)?.title
   useEffect(() => { document.title = [title, trip.name].filter(Boolean).join(' · ') }, [title, trip.name])
   useEffect(() => { // pagina nuova: si riparte dall'alto e chi usa un lettore di schermo la sente
@@ -32,7 +33,7 @@ export function Shell() {
     <a className="skip" href="#contenuto" onClick={(e) => { e.preventDefault(); main.current?.focus() }}>Vai al contenuto</a>
     <div className="side">{name}{acts}
       <nav aria-label="Spazi">{SPACES.map((s) => <div key={s.id} className="space">
-        <Link to={`/${id}/${pathOf(s.id)}`} aria-current={s.id === space ? 'page' : undefined}><Icon name={s.icon} />{s.title}</Link>
+        <Link to={`/${id}/${pathOf(sections, s.id)}`} aria-current={s.id === space ? 'page' : undefined}><Icon name={s.icon} />{s.title}</Link>
         {s.id === space && sub('subs')}</div>)}</nav>
     </div>
     <header className="top">{name}{acts}</header>

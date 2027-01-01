@@ -7,6 +7,7 @@ export type Box = { items: Row[]; votes: Vote[]; photos: any[] }
 export type Server = {
   trips: Record<string, Box>; calls: { fn: string; [arg: string]: any }[]
   down: boolean; fail: string; slow: number; lost: string; noRoad: boolean; weather: number; files: string[]; upload: 'ok' | 'no' | 'once'
+  now: string; cloud: Record<string, number>; kp: number; oldKp: boolean; roads: Record<string, unknown>[] // `cloud`: nuvole per latitudine, di norma 20%
 }
 export const ISL = 'islanda-2027'
 
@@ -33,8 +34,14 @@ const iceland = (): Box => ({ votes: [], photos: [], items: [
   ...list('costs', [{ desc: 'Auto', amount: 300, cur: 'EUR', payer: 'Anna', cat: 'Auto', date: '2031-08-01' }, { desc: 'Cena', amount: 3000, cur: 'ISK', payer: 'Bruno', split: 'Anna\nBruno', cat: 'Cibo', date: '2031-08-02' }]),
   ...list('ideas', [{ text: 'Bagno caldo\nVicino alla città', by: 'Bruno' }]),
   ...list('diary', [{ day: 'days1', text: 'Arrivati tardi ma felici', by: 'Bruno' }]),
+  ...list('guide', [{ title: 'Guidare', body: 'Fari sempre accesi\nLimiti su https://example.org/limiti.' }, { title: 'Soldi', body: 'Carta ovunque' }]),
+  ...list('contacts', [{ name: 'Soccorso stradale', role: 'Auto ferma', phone: '+354 555 01 23 (giorno e notte)', email: 'aiuto@example.org' }, { name: 'Ufficio turistico', addr: 'Piazza 1' }]),
   ...list('variants', [{ name: 'Giro corto', swap: 'Giorno 2', when: 'Se piove', plan: 'Solo le cascate', pros: 'Meno strada', cons: 'Niente canyon', stops: 'cascata ALTA\nCascata larga\nPosto che non c\'è' }]),
 ] })
+/* Tratti di strada: gli id sono quelli veri dell'ente islandese, gli stati sono inventati. */
+const way = (IdButur: number, FulltNafnButs: string, AstandYfirbord: string | null, AstandLysingEn = '', AstandVidbotaruppl: string | null = null) => ({ IdButur, FulltNafnButs, AstandYfirbord, AstandVidbotaruppl, AstandLysingEn, FrkvLysingEn: null, AsthungiLysingEn: null, DagsKeyrtUt: '2031-08-01T19:50:00Z' })
+const ROADS = [way(1302240037, 'Landmannalaugavegur', 'OFAERT_ANNAD', 'Impassable'), way(226070037, 'Hrauneyjar', 'GREIDFAERT', 'Easily passable'), way(913040037, 'Sigalda', 'NYTT', 'Mountain vehicles only'), way(901410037, 'Dyrhólaey', 'GREIDFAERT', 'Easily passable', 'ALLUR_AKSTUR_BANN'),
+  way(912070037, 'Breiðamerkursandur', 'HALKA', 'Slippery'), way(902100037, 'Árnes', null), way(7, 'Kjalvegur: Bláfell - Hveravellir', 'HALKA', 'Slippery', 'SKAFRENNINGUR')]
 export const lisbon = (): Box => ({ votes: [], photos: [], items: [
   { col: 'trip', id: 'info', o: 0, data: { name: 'Lisbona', start: '2032-04-10', end: '2032-04-12', members: 'Anna\nAmico 2' } },
   ...list('days', [{ title: 'Alfama', date: '2032-04-10' }]), ...list('places', [{ name: 'Torre', day: 'Giorno 1', lat: 38.69, lon: -9.21 }])] })
@@ -97,10 +104,23 @@ async function fake(ctx: BrowserContext, server: Server) {
     const pts = r.request().url().match(/driving\/([^?]+)/)![1]!.split(';').map((s) => s.split(',').map(Number))
     return json(r, { code: 'Ok', routes: [{ legs: pts.slice(1).map((p, i) => ({ distance: 29400, steps: [{ geometry: { coordinates: [pts[i], p] } }] })) }] })
   })
+  await ctx.route(/\/dati\/strade/, (r) => (server.down ? r.abort() : json(r, server.roads)))
+  await ctx.route(/services\.swpc\.noaa\.gov/, (r) => {
+    if (server.down) return r.abort()
+    if (/\.jpg/.test(r.request().url())) return r.fulfill({ path: 'public/img/p02.jpg', headers: cors })
+    const from = Date.parse((server.now || '2031-08-02').slice(0, 10)) - 864e5, rows = Array.from({ length: 32 }, (_, i) => ({ time_tag: new Date(from + i * 108e5).toISOString().slice(0, 19), kp: server.kp, observed: 'predicted', noaa_scale: null }))
+    return json(r, server.oldKp ? [['time_tag', 'kp'], ...rows.map((x) => [x.time_tag.replace('T', ' '), String(x.kp)])] : rows)
+  })
   await ctx.route(/api\.open-meteo\.com/, (r) => {
+    const q = new URL(r.request().url()).searchParams, lat = Number(q.get('latitude')), timezone = lat > 69 ? 'Europe/Oslo' : lat < 50 ? 'Europe/Lisbon' : 'Atlantic/Reykjavik'
+    if (q.has('hourly')) {
+      if (server.down) return r.abort()
+      const from = Date.parse((server.now || '2031-08-02').slice(0, 10)) / 1000, time = Array.from({ length: 24 * 16 }, (_, i) => from + i * 3600)
+      return json(r, { timezone, hourly: { time, cloud_cover: time.map(() => server.cloud[lat.toFixed(1)] ?? 20) } })
+    }
     server.weather++
     if (server.down) return r.abort()
-    return json(r, { daily: { weather_code: [61], temperature_2m_max: [12.4], temperature_2m_min: [6.1], precipitation_sum: [2], precipitation_probability_max: [40], wind_speed_10m_max: [8], wind_gusts_10m_max: [14] } })
+    return json(r, { timezone, daily: { weather_code: [61], temperature_2m_max: [12.4], temperature_2m_min: [6.1], precipitation_sum: [2], precipitation_probability_max: [40], wind_speed_10m_max: [8], wind_gusts_10m_max: [14] } })
   })
 }
 
@@ -110,7 +130,7 @@ export const KEY = '032e9660136cedf5d479863972fd4492f5b7f664a521ef35f1f57c0dcca8
 export const test = base.extend<{ inside: boolean; at: string; server: Server }>({
   inside: [true, { option: true }],
   at: ['', { option: true }],
-  server: async ({}, use) => { await use({ trips: { [ISL]: iceland() }, calls: [], down: false, fail: '', slow: 0, lost: '', noRoad: false, weather: 0, files: [], upload: 'ok' }) },
+  server: async ({ at }, use) => { await use({ trips: { [ISL]: iceland() }, calls: [], down: false, fail: '', slow: 0, lost: '', noRoad: false, weather: 0, files: [], upload: 'ok', now: at, cloud: {}, kp: 4, oldKp: false, roads: ROADS }) },
   page: async ({ page, context, server, inside, at }, use) => {
     await fake(context, server)
     const errors: string[] = []

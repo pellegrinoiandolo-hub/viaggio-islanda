@@ -27,7 +27,7 @@ test('una cartella in più è una sezione in più', () => {
 })
 
 test('i vecchi indirizzi portano al posto nuovo', async ({ page }) => {
-  for (const [from, to] of [['/luoghi#places2', `/${ISL}/luoghi/places2`], ['/itinerario', `/${ISL}/viaggio`], ['/mappa', `/${ISL}/viaggio?vista=mappa`], ['/strade', `/${ISL}/guida`], ['/acquisti#shop1', `/${ISL}/acquisti/shop1`]] as const) {
+  for (const [from, to] of [['/luoghi#places2', `/${ISL}/luoghi/places2`], ['/itinerario', `/${ISL}/viaggio`], ['/mappa', `/${ISL}/mappa`], ['/strade', `/${ISL}/strade`], ['/aurora', `/${ISL}/aurora`], ['/contatti', `/${ISL}/contatti`], ['/guida#guide1', `/${ISL}/consigli/guide1`], ['/mappa?g=2', `/${ISL}/mappa?g=2`], ['/acquisti#shop1', `/${ISL}/acquisti/shop1`]] as const) {
     await page.goto(from)
     await expect(page).toHaveURL(to)
   }
@@ -69,7 +69,7 @@ test('tastiera: vai al contenuto, focus sulla pagina nuova, finestra chiusa con 
   await expect(page.getByRole('main')).toBeFocused()
   await page.getByRole('navigation', { name: 'Spazi' }).getByRole('link', { name: 'Guida', exact: true }).press('Enter')
   await expect(page.getByRole('main')).toBeFocused()
-  await expect(page).toHaveTitle(/Guida/)
+  await expect(page).toHaveTitle(/Consigli/)
   const b = page.getByRole('button', { name: /Viaggio di prova/ }).first()
   await b.press('Enter')
   await expect(page.getByRole('dialog')).toBeVisible()

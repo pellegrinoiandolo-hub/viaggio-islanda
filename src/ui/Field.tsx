@@ -30,7 +30,7 @@ export function Field({ f, value, onSave }: { f: FieldDef; value: unknown; onSav
       {f.type === 'area' ? <textarea {...p} />
         : /^(select|member|memall|cur)$/.test(f.type) ? <select value={v} onChange={(e) => { setV(e.target.value); commit(e.target.value) }}>{[...new Set(['', v, ...(f.options || [])])].map((o) => <option key={o} value={o}>{o || '—'}</option>)}</select>
         // un campo "number" legge la virgola in modo diverso da telefono a telefono; la tastiera "decimal" dell'iPhone non ha il segno meno
-        : <input {...p} type={f.type === 'num' ? 'text' : f.type} inputMode={f.type === 'num' && !((f.min ?? 0) < 0) ? 'decimal' : undefined} aria-invalid={bad || undefined} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur() }} />}
+        : <input {...p} type={f.type === 'num' ? 'text' : f.type === 'mail' ? 'email' : f.type} inputMode={f.type === 'num' && !((f.min ?? 0) < 0) ? 'decimal' : undefined} aria-invalid={bad || undefined} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur() }} />}
       {bad && <small role="alert">Non salvato. Scrivi un numero{f.max != null && ` tra ${f.min ?? 0} e ${f.max}`}, per esempio 63,61.</small>}
     </label>
   )
