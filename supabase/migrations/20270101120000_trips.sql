@@ -111,3 +111,5 @@ do $$ declare f regprocedure; begin
     execute format('grant execute on function %s to anon, authenticated, service_role', f);
   end loop;
 end $$;
+
+notify pgrst, 'reload schema';

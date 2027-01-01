@@ -36,6 +36,15 @@ do $$ begin
   assert jsonb_array_length(public.trip_state('prova', 'lisbona') -> 'votes') = 2, 'set_vote ha toccato un altro viaggio';
 end $$;
 
+-- Lo stesso voto in due viaggi: toglierlo da uno lo lascia nell'altro
+select public.trip_vote('prova', 'lisbona', 'ideas', 'i1', 'Amico 1', false);
+do $$ begin
+  assert public.get_state('prova') -> 'votes' @> '[{"item":"i1","member":"Amico 1"}]', 'trip_vote ha tolto il voto da Islanda';
+  assert not public.trip_state('prova', 'lisbona') -> 'votes' @> '[{"item":"i1"}]', 'trip_vote non toglie';
+end $$;
+select public.put_item('prova', 'ideas', 'i1', '{"by":"Amico 1"}');
+select public.trip_put('prova', 'lisbona', 'ideas', 'i1', '{"by":"Amico 1"}');
+
 -- Chi entra prende il segnaposto del suo viaggio soltanto
 do $$ begin
   assert public.trip_join('prova', 'lisbona', ' Bea ') = 'Bea', 'trip_join';
@@ -43,6 +52,8 @@ do $$ begin
   assert public.trip_state('prova', 'lisbona') -> 'items' @> '[{"id":"c1","data":{"payer":"Bea","split":"Bea"}}]', 'trip_join non passa le spese';
   assert public.trip_state('prova', 'lisbona') #>> '{photos,0,by}' = 'Bea', 'trip_join non passa le foto';
   assert public.get_state('prova') -> 'items' @> '[{"id":"c1","data":{"payer":"Amico 1","split":"Anna\nAmico 1"}},{"id":"t1","data":{"who":"Amico 1"}}]', 'trip_join ha toccato Islanda';
+  assert public.trip_state('prova', 'lisbona') -> 'items' @> '[{"id":"i1","data":{"by":"Bea"}}]', 'trip_join non passa le idee';
+  assert public.get_state('prova') -> 'items' @> '[{"id":"i1","data":{"by":"Amico 1"}}]', 'trip_join ha toccato le idee di Islanda';
   assert public.get_state('prova') #>> '{photos,0,by}' = 'Amico 1', 'trip_join ha toccato le foto di Islanda';
   assert public.get_state('prova') -> 'votes' @> '[{"member":"Amico 1"}]', 'trip_join ha toccato i voti di Islanda';
   assert public.join_member('prova', 'Carlo') = 'Carlo', 'join_member';

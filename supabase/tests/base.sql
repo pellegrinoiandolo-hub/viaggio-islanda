@@ -27,8 +27,7 @@ begin perform private.guard(k); delete from public.photos where id = p_id return
 create function public.set_photo_cap(k text, p_id uuid, p_cap text) returns void language plpgsql security definer set search_path to '' as $$
 begin perform private.guard(k); update public.photos set cap = coalesce(p_cap,'') where id = p_id; end $$;
 
--- Le sei funzioni che trips.sql riscrive: le definizioni originali stanno nel file di ripristino.
-\ir ../rollback/old_functions.sql
+-- Le sei funzioni che trips.sql riscrive le aggiunge test.sh, prendendole dal file di ripristino.
 
 insert into private.settings values (1, encode(extensions.digest('prova', 'sha256'), 'hex'), 'cartella');
 insert into public.items(col, id, data, o) values
