@@ -1,4 +1,5 @@
-.roads { list-style: none; max-width: 760px } .roads li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 16px; padding: 10px 0; border-bottom: 1px solid var(--line) } .roads b { margin-right: 8px }
+.roads { list-style: none; max-width: 760px } .roads li { display: flex; flex-direction: column; gap: 2px 24px; padding: 10px 0; border-bottom: 1px solid var(--line) } .roads b { margin-right: 8px }
 .roads [data-level="0"], .roads [data-level="null"] { color: var(--mu) } .roads [data-level="1"] { font-weight: 700 } .roads [data-level="2"] { font-weight: 800; color: var(--bad) }
 .find { max-width: 480px } .road-groups { display: grid; gap: 36px; align-items: start }
+@media (min-width: 820px) { .roads li { flex-direction: row; justify-content: space-between } .roads [data-level] { text-align: right } }
 @media (min-width: 1100px) { .road-groups { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 36px 48px } }

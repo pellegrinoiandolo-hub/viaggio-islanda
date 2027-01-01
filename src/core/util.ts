@@ -12,6 +12,13 @@ export const isDate = (v: unknown): v is string => /^\d{4}-\d{2}-\d{2}$/.test(st
 /* Il rientro prima della partenza. Con una data sola non si sa. */
 export const backwards = (start: unknown, end: unknown) => isDate(start) && isDate(end) && end < start
 export const fdate = (s: unknown, o: Intl.DateTimeFormatOptions = { weekday: 'long', day: 'numeric', month: 'long' }) => (isDate(s) ? new Date(s + 'T12:00').toLocaleDateString('it-IT', o) : '')
+/* "7–14 agosto 2027", "30 luglio – 3 agosto 2027" */
+export const fromTo = (a: string, b: string) => {
+  const end = fdate(b, { day: 'numeric', month: 'long', year: 'numeric' }), part: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'long', year: 'numeric' }
+  if (a.slice(0, 4) === b.slice(0, 4)) delete part.year
+  if (a.slice(0, 7) === b.slice(0, 7)) return a === b ? end : fdate(a, { day: 'numeric' }) + '–' + end
+  return fdate(a, part) + ' – ' + end
+}
 /* "venerdì 1 agosto, 20:15" */
 export const longTime = (ms: number) => new Date(ms).toLocaleString('it-IT', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })
 export const upper = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)

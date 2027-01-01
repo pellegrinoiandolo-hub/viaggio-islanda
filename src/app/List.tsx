@@ -33,7 +33,7 @@ export function List({ s }: { s: Section }) {
     {any && (s.who || s.votes) && <div className="row tools">
       {s.who && <label className="field"><span>{s.fields.find((f) => f.k === s.who)!.label}</span><select value={who} onChange={(e) => set('chi', e.target.value)}><option value="">Tutte le persone</option>{trip.members.map((m) => <option key={m}>{m}</option>)}</select></label>}
       {s.votes && <div className="seg"><button type="button" aria-pressed={!top} onClick={() => set('ordine', '')}>In ordine</button><button type="button" aria-pressed={top} onClick={() => set('ordine', 'voti')}>Più votati</button></div>}</div>}
-    {!any && <p className="mu">Ancora niente qui. Si comincia da «Aggiungi {s.one || 'voce'}».</p>}
+    {!any && <p className="mu">Ancora niente qui. Si comincia da «Aggiungi».</p>}
     {any && !all.length && <p className="mu">Niente per {who}.</p>}
     {groups.map(([name, list]) => <section key={name} aria-label={name || undefined}>
       {name && <h2>{name}</h2>}

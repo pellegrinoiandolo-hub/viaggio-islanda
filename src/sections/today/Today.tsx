@@ -12,7 +12,7 @@ import { useTrip } from '../../core/store'
 import type { Item } from '../../core/types'
 import { clock, daylight } from '../../core/sun'
 import { daysTo, phase, span } from '../../core/time'
-import { fdate, goTo, lines, point, str, today, upper } from '../../core/util'
+import { fdate, fromTo, goTo, lines, point, str, today, upper } from '../../core/util'
 import { useWeather } from '../../core/weather'
 import { Button } from '../../ui/Button'
 import { Icon } from '../../ui/Icon'
@@ -32,7 +32,7 @@ export function Today() {
     if (d) return <During days={days} d={d} now={now} />
   }
   const first = days[0], n = start ? daysTo(start, now) : 0
-  const dates = start && end ? `${fdate(start, { day: 'numeric', month: 'long' })} – ${fdate(end, { day: 'numeric', month: 'long', year: 'numeric' })}` : ''
+  const dates = start && end ? fromTo(start, end) : ''
   const title = p === 'before' ? (n === 1 ? 'Si parte domani' : `Mancano ${n} giorni`) : p === 'after' ? 'Bentornati' : t.trip.name
   return <>
     <Poster cover={t.trip.cover ?? first?.cover} color={t.trip.color ?? first?.color} title={title} sos={p === 'during' ? t.trip.sos : undefined}>{dates && <p>{p === 'during' ? dates : `${t.trip.name}, ${dates}`}</p>}

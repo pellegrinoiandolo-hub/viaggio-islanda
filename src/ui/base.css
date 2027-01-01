@@ -2,13 +2,15 @@
 html { font: 500 18px/1.45 'Sofia Sans Semi Condensed Variable', 'Arial Narrow', sans-serif; -webkit-text-size-adjust: 100%; background: var(--bg) }
 body { margin: 0; background: var(--bg); color: var(--ink); font-variant-numeric: tabular-nums; -webkit-tap-highlight-color: transparent }
 body.still { overflow: hidden }
-h1, h2, h3, p, ul, dl, dd, fieldset { margin: 0; padding: 0; border: 0 }
-h1 { font-size: 46px; font-weight: 850; line-height: .95; letter-spacing: -.02em; text-wrap: balance; overflow-wrap: break-word; hyphens: auto }
+h1, h2, h3, p, ul, dl, dd, fieldset, legend { margin: 0; padding: 0; border: 0 }
+h1 { font-size: clamp(34px, 10vw, 46px); font-weight: 850; line-height: .95; letter-spacing: -.02em; text-wrap: balance; overflow-wrap: break-word; hyphens: auto }
 h2 { font-size: 22px; font-weight: 750; line-height: 1.2; text-wrap: balance }
 a { color: inherit; text-underline-offset: 3px }
 img { display: block; object-fit: cover }
 button, input, select, textarea { font: inherit; color: inherit }
 button { background: none; border: 0; padding: 0; cursor: pointer; text-align: inherit }
+a, button, summary { touch-action: manipulation } button, .btn, summary, nav, .tabs { user-select: none; -webkit-user-select: none }
+a:active, button:not(:disabled):active, summary:active { opacity: .7 }
 svg { display: block; flex: none }
 ::selection { background: var(--pop); color: var(--pop-ink) }
 :focus-visible { outline: 3px solid var(--go); outline-offset: 2px; border-radius: 6px }
@@ -29,7 +31,7 @@ main:focus { outline: none }
 .gem { display: inline-flex; gap: 6px; align-items: center; background: var(--gem); color: var(--gem-ink); border-radius: 8px; padding: 2px 8px; font-size: 16px; font-weight: 700 }
 .mu { color: var(--mu) }
 
-.seg { display: inline-flex; background: var(--side); border-radius: 12px; padding: 4px; gap: 4px }
+.seg { display: inline-flex; justify-self: start; background: var(--side); border-radius: 12px; padding: 4px; gap: 4px }
 .seg button { min-height: 44px; padding: 0 14px; border-radius: 9px; display: flex; align-items: center; gap: 8px; font-weight: 650 }
 .seg [aria-pressed="true"] { background: var(--go); color: var(--go-ink) }
 
@@ -47,14 +49,16 @@ main:focus { outline: none }
 .sheet { width: 100%; max-width: 640px; max-height: 92dvh; display: flex; flex-direction: column; background: var(--bg); border-radius: 22px 22px 0 0; animation: up .26s var(--ease); outline: none }
 .sheet-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 20px 8px }
 .sheet-body { overflow-y: auto; overscroll-behavior: contain; padding: 8px 20px calc(24px + var(--safe)); display: grid; gap: 18px }
-.sheet-bg.out { animation: fade .16s reverse forwards } .sheet-bg.out .sheet { animation: up .16s reverse forwards }
+.sheet-bg.out { animation: fade-out .15s forwards } .sheet-bg.out .sheet { animation: down .15s var(--ease) forwards } /* nomi diversi dall'entrata, altrimenti il browser non riparte */
 @media (min-width: 820px) { .sheet-bg { align-items: center } .sheet { border-radius: 22px } .form { grid-template-columns: 1fr 1fr } .form > .wide { grid-column: 1 / -1 } }
 @keyframes fade { from { opacity: 0 } }
 @keyframes up { from { translate: 0 48px; opacity: 0 } }
+@keyframes fade-out { to { opacity: 0 } }
+@keyframes down { to { translate: 0 48px; opacity: 0 } }
 
 .toast { position: fixed; z-index: 40; left: 50%; translate: -50% 0; bottom: calc(84px + var(--safe)); width: max-content; max-width: calc(100vw - 32px); background: #0b1c13; color: #fff; border-radius: 14px; padding: 12px 16px; display: flex; gap: 16px; align-items: center; box-shadow: 0 8px 24px #0004; animation: up .2s var(--ease) }
 .toast:empty { display: none }
-.toast button { color: var(--pop); font-weight: 750; min-height: 32px }
+.toast button { color: var(--pop); font-weight: 750; min-height: 44px; padding: 0 8px; margin: -6px -8px -6px 0 }
 @media (min-width: 820px) { .toast { bottom: 24px } }
 
-@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-property: opacity, background-color, color !important } .sheet, .toast, .sheet-bg.out .sheet { animation-name: fade } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-property: opacity, background-color, color !important } .sheet, .toast { animation-name: fade } .sheet-bg.out .sheet { animation-name: fade-out } }

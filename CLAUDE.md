@@ -49,7 +49,8 @@ Progetto in `docs/superpowers/specs/`, piani in `docs/superpowers/plans/`, stile
 - Mix di manifesti (un colore per giorno, `DAY_COLORS`) e vetrina (tessere con foto). Le pagine di elenco e i moduli restano sobri. Carattere unico: Sofia Sans Semi Condensed, incluso nel sito.
 - Tre larghezze: sotto 820 px menu in basso; da 820 barra stretta; da 1100 barra larga con le sottosezioni.
 - I colori stanno solo in `tokens.css` e ogni coppia è controllata da `tests/colors.spec.ts` (contrasto 4,5). Testo su foto: bianco, sempre sopra una sfumatura scura o del colore del giorno.
-- Una foto che manca lascia il colore del giorno, mai un riquadro rotto. Bersagli almeno 44 px. Movimento 120-280 ms, curva `--ease`, e con "riduci movimento" solo dissolvenze.
+- Una foto che manca lascia il colore del giorno, mai un riquadro rotto. Bersagli almeno 44 px. Movimento 120-280 ms, curva `--ease`, e con "riduci movimento" solo dissolvenze. L'uscita di una finestra ha un `@keyframes` suo: con lo stesso nome dell'entrata non parte.
+- Negli elenchi sul telefono il tasto si vede «Aggiungi», ma per chi ascolta resta «Aggiungi luogo». Le tessere di un gruppo senza nessuna foto sono basse. `theme-color` segue il tema (`applyTheme`).
 - `Sheet` aggiunge un passo alla cronologia, così Indietro la chiude salvando: i link al suo interno usano `replace`, e per chiuderla da dentro c'è `useLeave()`.
 - Ogni eliminazione si può annullare. Una voce nuova chiusa vuota sparisce. Niente emoji come icone: le icone sono in `src/ui/icons.ts` (Lucide).
 - Foto del sito in `public/img/`: lato lungo 1200 px, circa 300 KB al massimo; `img` e `credit` si scrivono nei dati solo dopo che il file è online.

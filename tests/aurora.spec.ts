@@ -39,16 +39,16 @@ test.describe('a settembre', () => {
   })
   test('la colonna Notte compare solo se le notti sono diverse', async ({ page, server }) => {
     dates(server, ['2031-09-20', '2031-09-21', '2031-09-22'])
-    await page.goto(`/${ISL}/aurora`); await expect(page.getByText(/^Tutte le notti:/)).toBeVisible(); await expect(page.getByRole('columnheader', { name: 'Notte' })).toHaveCount(0)
+    await page.goto(`/${ISL}/aurora`); await expect(page.getByText(/^Vale per tutte le notti/)).toBeVisible(); await expect(page.getByRole('columnheader', { name: 'Notte' })).toHaveCount(0)
     dates(server, ['2031-07-01', '2031-09-21', '2031-09-22']); await page.reload()
-    await expect(page.getByRole('columnheader', { name: 'Notte' })).toBeVisible(); await expect(page.getByText(/^Tutte le notti:/)).toHaveCount(0)
+    await expect(page.getByRole('columnheader', { name: 'Notte' })).toBeVisible(); await expect(page.getByText(/^Vale per tutte le notti/)).toHaveCount(0)
   })
 })
 test.describe('all\'una di notte', () => {
   test.use({ at: '2031-09-20T01:00:00Z' })
   test('la notte in corso è ancora stanotte', async ({ page }) => {
     await page.goto(`/${ISL}/aurora`)
-    await expect(nights(page).nth(0)).toContainText('Stanotte'); await expect(nights(page).nth(1)).toContainText('sabato 20'); await expect(nights(page).nth(2)).toContainText('domenica 21')
+    await expect(nights(page).nth(0)).toContainText('Stanotte'); await expect(nights(page).nth(1)).toContainText('Sabato 20'); await expect(nights(page).nth(2)).toContainText('Domenica 21')
   })
 })
 test.describe('in giugno', () => {

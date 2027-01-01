@@ -51,14 +51,16 @@ nav { position: fixed; z-index: 20; inset: auto 0 0; display: flex; background: 
 /* ---- pezzi comuni delle pagine ---- */
 .body { padding: 20px; display: grid; gap: 28px; align-content: start }
 .body > *, .text > *, aside > * { min-width: 0 }
-.body p { max-width: 68ch; text-wrap: pretty } .body section { display: grid; gap: 8px }
+.body p { max-width: 68ch; text-wrap: pretty; overflow-wrap: anywhere } .body section { display: grid; gap: 8px }
 .body > .btn { justify-self: start }
+@media (max-width: 819px) { .head { gap: 12px } .head > .btn { padding: 0 14px } .head .one { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) } }
 .head { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; justify-content: space-between }
 .row { display: flex; flex-wrap: wrap; gap: 8px }
 .text { display: grid; gap: 24px; align-content: start } aside { display: grid; gap: 16px; align-content: start; justify-items: start }
 .dots { list-style: none; display: grid; gap: 8px; max-width: 68ch }
-.dots li { padding-left: 20px; position: relative } .dots li::before { content: ''; position: absolute; left: 2px; top: .56em; width: 7px; height: 7px; border-radius: 9px; background: var(--mu) }
-dl { display: grid; gap: 10px } dl div { display: grid } dt { font-size: 16px; color: var(--mu) } dd { font-weight: 700; overflow-wrap: anywhere }
+.dots li { padding-left: 20px; position: relative; overflow-wrap: anywhere } .dots li::before { content: ''; position: absolute; left: 2px; top: .56em; width: 7px; height: 7px; border-radius: 9px; background: var(--mu) }
+dl { display: grid; gap: 10px } dl div { display: grid } dt { font-size: 16px; color: var(--mu) } dd { font-weight: 700; overflow-wrap: anywhere; max-width: 68ch } aside > section { width: 100% }
+:is(.body, .body > section, aside) > a:not(.btn) { display: inline-flex; align-items: center; justify-self: start; min-height: 44px }
 details { border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); display: grid } details[open] { padding-bottom: 16px } details p + p { margin-top: 10px }
 summary { min-height: 52px; display: flex; align-items: center; justify-content: space-between; font-size: 22px; font-weight: 750; cursor: pointer; list-style: none }
 summary::-webkit-details-marker { display: none } summary::after { content: ''; width: 10px; height: 10px; border: solid currentColor; border-width: 0 2.5px 2.5px 0; rotate: 45deg; margin: 0 8px 4px; transition: rotate .2s var(--ease) } details[open] summary::after { rotate: 225deg }
@@ -71,12 +73,12 @@ summary::-webkit-details-marker { display: none } summary::after { content: ''; 
 
 /* ---- tessere ---- */
 .tile { position: relative; display: flex; flex-direction: column; justify-content: flex-end; width: 100%; height: 100%; overflow: hidden; border-radius: var(--r); background: var(--t, var(--tile)); color: #fff; text-decoration: none; isolation: isolate }
-.tile > img { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -2; transition: scale .5s var(--ease) }
+.tile > img { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -2; transition: scale .28s var(--ease) }
 .tile[data-photo]::after { content: ''; position: absolute; inset: 30% 0 0; z-index: -1; background: linear-gradient(transparent, #0b1c13e6 72%) }
 .tile > svg { position: absolute; left: 14px; top: 14px } .tile > .gem { position: absolute; left: 10px; top: 10px } .tile > .seen { position: absolute; right: 10px; top: 10px; filter: drop-shadow(0 1px 3px #000a) }
 .tile .t { padding: 12px 14px; display: grid; gap: 2px } .tile b { font-size: 20px; font-weight: 800; line-height: 1.1; overflow-wrap: anywhere; hyphens: auto; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden } .tile .t span { font-size: 17px }
 @media (hover: hover) { a.tile:hover > img, button.tile:hover > img { scale: 1.04 } }
-.grid { list-style: none; display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)) } .grid li { aspect-ratio: 3 / 4 }
+.grid { list-style: none; display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)) } .grid li { aspect-ratio: 3 / 4 } .grid:not(:has([data-photo])) li { aspect-ratio: auto; min-height: 120px; display: grid } .tile:not([data-photo]) .t { padding-top: 52px }
 @media (min-width: 820px) { .grid { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)) } }
 .rail { list-style: none; display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; padding: 4px 20px; scroll-padding: 20px }
 .rail li { flex: 0 0 150px; height: 220px; scroll-snap-align: start; transition: flex-basis .28s var(--ease) } .rail.small li { height: 196px }
@@ -104,8 +106,8 @@ summary::-webkit-details-marker { display: none } summary::after { content: ''; 
 
 /* ---- righe delle liste ---- */
 .rows { list-style: none; max-width: 760px } .rows li { display: flex; align-items: center; gap: 4px; border-bottom: 1px solid var(--line) }
-.rows a { flex: 1; min-width: 0; min-height: 60px; padding: 8px 0; display: grid; align-content: center; text-decoration: none; overflow-wrap: anywhere } .rows b { font-weight: 700 } .rows a > span { color: var(--mu); font-size: 17px }
-.rows a.vote { flex: none; display: flex; padding: 0 }
+.rows a { flex: 1; min-width: 0; min-height: 60px; padding: 8px 0; display: grid; align-content: center; text-decoration: none; overflow-wrap: anywhere } .rows b { font-weight: 700 } .rows a > span { color: var(--mu); font-size: 17px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden }
+.rows a.vote { flex: none; display: flex; width: 52px; padding: 0 }
 .rows [data-done] b { text-decoration: line-through; color: var(--mu) }
 .tick { display: grid; place-items: center; width: 48px; min-height: 48px; margin-left: -11px; cursor: pointer } .tick input { width: 26px; height: 26px; margin: 0; accent-color: var(--go) }
 .tail { font-weight: 800; white-space: nowrap; padding-left: 8px; text-align: right }

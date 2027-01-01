@@ -43,9 +43,9 @@ export default function TripMap() {
       <option value="">Tutto il viaggio</option>{days.map((x) => <option key={x.id} value={'g' + x.n}>Giorno {x.n}{str(x.title) && ': ' + str(x.title)}</option>)}{variants.map((x) => <option key={x.id} value={'v' + x.id}>Variante: {str(x.name) || 'senza nome'}</option>)}</select></label>}</div>
     {empty && !all.length ? <div className="body"><p>{d ? 'Nessun luogo di questo giorno ha una posizione.' : 'Nessun luogo ha una posizione.'} Latitudine e longitudine si scrivono nella scheda di un luogo.</p></div>
       : <DayMap name="Mappa del viaggio" stops={stops} gems={[]} legs={legs} straight={all} color={d?.color ?? DAY_COLORS[3]!} layers={layers} />}
-    <div className="body">
+    {(!empty || all.length > 0) && <div className="body">
       {own.length + more.length > 0 && <div className="chips" role="group" aria-label="Cosa mostrare">{[...own, ...more].map((l) => <button key={l.id} type="button" aria-pressed={isOn(l)} onClick={() => flip(l)}><i style={{ background: l.color }} />{l.name}</button>)}</div>}
       <p className="mu">{d || v ? 'I numeri seguono l\'ordine delle tappe.' : 'Il numero e il colore sono quelli del giorno.'} Tocca un punto per aprirlo.{more.length > 0 && ' Supermercati, distributori, piscine e bagni vengono da OpenStreetMap: possono mancare o essere cambiati.'}</p>
-      {d && <Link to={'../viaggio?g=' + d.n}>Apri il giorno</Link>}{v && <Link to={'../varianti/' + v.id}>Apri la variante</Link>}</div>
+      {d && <Link to={'../viaggio?g=' + d.n}>Apri il giorno</Link>}{v && <Link to={'../varianti/' + v.id}>Apri la variante</Link>}</div>}
   </div>
 }

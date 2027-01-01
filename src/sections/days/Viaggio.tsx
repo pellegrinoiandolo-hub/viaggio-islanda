@@ -77,12 +77,12 @@ function Detail({ days, d, map, onMap, onEdit }: { days: Day[]; d: Day; map: boo
         {lines(d.stops).length > 0 && <section><h2>Programma</h2><ul className="dots">{lines(d.stops).map((x, i) => <li key={i}><Linkify text={x} /></li>)}</ul></section>}
         {lines(d.notes).length > 0 && <section><h2>Note</h2>{lines(d.notes).map((x, i) => <p key={i}><Linkify text={x} /></p>)}</section>}
       </div>
-      <aside><dl>{str(d.drive) && <div><dt>Guida</dt><dd>{str(d.drive)}</dd></div>}{!!total && <div><dt>Strada fino all'ultima tappa</dt><dd>{total} km</dd></div>}{str(d.base) && <div><dt>Dove si dorme</dt><dd>{str(d.base)}</dd></div>}</dl>
-        {straight.length > 1 && <a href={mapsRoute(straight)} target="_blank" rel="noopener noreferrer">Apri il percorso in Google Maps</a>}
+      <aside><dl>{str(d.drive) && <div><dt>In auto</dt><dd>{str(d.drive)}</dd></div>}{!!total && <div><dt>Strada fino all'ultima tappa</dt><dd>{total} km</dd></div>}{str(d.base) && <div><dt>Dove si dorme</dt><dd>{str(d.base)}</dd></div>}</dl>
+        {straight.length > 1 && <a className="btn quiet" href={mapsRoute(straight)} target="_blank" rel="noopener noreferrer"><Icon name="external-link" size={18} />Apri il percorso in Google Maps</a>}
         <div className="row"><Button onClick={() => onEdit(d.id)}><Icon name="pencil" size={18} />Modifica il giorno</Button></div></aside>
     </div>
     {gems.length > 0 && <section className="strip"><h2>Chicche lungo la strada</h2><ul className="rail small">{gems.map((g) => <li key={g.id}><Tile to={'../luoghi/' + g.id} name={str(g.name)} sub={str(g.time)} cover={coverOf('places', g, t.photos)} icon="gem" seen={!!g.seen} color={d.color} /></li>)}</ul></section>}
-    {hikes.length > 0 && <section className="strip"><h2>Escursioni</h2><ul className="links">{hikes.map((h) => <li key={h.id}><Link to={'../escursioni/' + h.id}><Icon name="footprints" /><b>{str(h.name)}</b><span>{[str(h.km) && str(h.km).replace('.', ',') + ' km', str(h.level)].filter(Boolean).join(', ')}</span></Link></li>)}</ul></section>}
+    {hikes.length > 0 && <section className="strip"><h2>Escursioni</h2><ul className="links">{hikes.map((h) => <li key={h.id}><Link to={'../escursioni/' + h.id}><Icon name="footprints" /><b>{str(h.name)}</b><span>{[str(h.km) && str(h.km).replace('.', ',') + ' km', str(h.level)].filter(Boolean).join(' · ')}</span></Link></li>)}</ul></section>}
     
   </section>
 }

@@ -4,5 +4,6 @@ export const theme = (): Theme => { try { return (localStorage.getItem(KEY) as T
 export function applyTheme(t: Theme = theme()) {
   try { t === 'auto' ? localStorage.removeItem(KEY) : localStorage.setItem(KEY, t) } catch {}
   document.documentElement.dataset.theme = t === 'auto' ? (dark.matches ? 'dark' : 'light') : t
+  document.querySelector<HTMLMetaElement>('meta[name=theme-color]')!.content = getComputedStyle(document.documentElement).backgroundColor
 }
 dark.addEventListener('change', () => applyTheme())
