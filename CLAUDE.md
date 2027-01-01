@@ -51,7 +51,7 @@ Serve sia per pianificare (computer) sia come guida in viaggio (telefono).
   immagine dell'ovale aurorale NOAA. Il file Kp di NOAA sta cambiando formato: il codice legge sia il vecchio sia il nuovo.
 - `vercel.json` ha una Content-Security-Policy: un servizio nuovo va aggiunto a `connect-src` (e `img-src` per le immagini), altrimenti il
   browser lo blocca. Le immagini tenute offline dal service worker servono in entrambi. Se cambia il progetto Supabase
-  (`VITE_SUPABASE_URL`) va cambiato anche lì. In `npm run dev` e `preview` la policy non è attiva.
+  (`VITE_SUPABASE_URL`) va cambiato anche lì. In `npm run dev` la policy non è attiva; in `preview` e nelle prove sì.
 - Excel: `write-excel-file`, caricato solo quando si esporta.
 
 ## Design
@@ -66,3 +66,7 @@ Serve sia per pianificare (computer) sia come guida in viaggio (telefono).
 
 ## Comandi
 - `npm install`, `npm run dev`, `npm run build`.
+- `npm test`: costruisce il sito e lancia tutte le prove in `tests/` (Playwright). `npx playwright test -g mappa` ne lancia una parte sull'ultima build.
+  Sul proprio computer serve una volta `npx playwright install chromium`.
+- Le prove usano un server finto e dati inventati (`tests/site.js`): non toccano mai il database vero. Il repository è pubblico:
+  non metterci dati reali del viaggio, nemmeno nelle prove.

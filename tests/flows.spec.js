@@ -1,0 +1,132 @@
+/* What people do on the site. */
+import { expect, test } from './site.js'
+
+const item = (server, id) => server.state.items.find((x) => x.id === id)?.data
+
+test.describe('ingresso', () => {
+  test.use({ inside: false })
+  test('il nome prende il posto di un segnaposto', async ({ page, server }) => {
+    await page.goto('/')
+    await page.getByPlaceholder('parola-1234').fill('abc-1'); await page.getByPlaceholder(/^Come ti/).fill('Carla')
+    await page.getByRole('button', { name: 'Entra' }).click()
+    await expect(page.locator('.side-me')).toHaveText('Sei Carla')
+    await expect.poll(() => item(server, 'info').members).toBe('Anna\nBruno\nCarla\nAmico 4')
+  })
+})
+
+test('spese: divisione, saldi ed Excel', async ({ page }) => {
+  await page.goto('/spese')
+  for (const [desc, amount, split] of [['Cena', '100', ['Anna', 'Bruno']], ['Benzina', '60', []]]) {
+    await page.getByRole('button', { name: 'Aggiungi spesa' }).click()
+    const sheet = page.locator('.sheet')
+    await sheet.getByLabel('Descrizione').fill(desc); await sheet.getByLabel('Importo').fill(amount)
+    for (const m of split) await sheet.locator('.fld-set').getByRole('button', { name: m, exact: true }).click()
+    await sheet.getByRole('button', { name: 'Fatto' }).click()
+  }
+  const due = (name) => page.locator('.balances .bal', { hasText: name }).locator('> b')
+  await expect(due('Anna')).toHaveText(/^\+95\s€$/) // paid 160, owes 50 + 15
+  await expect(due('Bruno')).toHaveText(/^-65\s€$/)
+  await expect(due('Amico 3')).toHaveText(/^-15\s€$/)
+  await expect(page.locator('.row', { hasText: 'Cena' })).toContainText('Divisa tra Anna, Bruno')
+  const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Esporta in Excel' }).click()])
+  expect(file.suggestedFilename()).toBe('Spese Viaggio di prova.xlsx')
+})
+
+test('una lettura lenta non annulla una spunta appena fatta', async ({ page, server }) => {
+  await page.goto('/bagaglio', { waitUntil: 'networkidle' })
+  const reads = () => server.calls.filter((c) => c === 'get_state').length, before = reads()
+  server.slow = 900
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+  await expect.poll(reads).toBeGreaterThan(before)
+  const tick = page.locator('.row .tick').first(); await tick.click()
+  for (let i = 0; i < 20; i++) { await page.waitForTimeout(80); expect(await tick.isChecked()).toBe(true) }
+})
+
+test('tastiera: finestra, focus ed Esc', async ({ page, server }) => {
+  await page.goto('/idee')
+  const edit = page.locator('.tools .btn-quiet').first()
+  await edit.focus(); await page.keyboard.press('Enter')
+  for (let i = 0; i < 15; i++) { await page.keyboard.press('Tab'); expect(await page.evaluate(() => document.querySelector('.sheet').contains(document.activeElement))).toBe(true) }
+  await page.locator('.sheet textarea').first().fill('Scritto e poi Esc'); await page.keyboard.press('Escape')
+  await expect(page.locator('.sheet')).toHaveCount(0); await expect(edit).toBeFocused()
+  await expect.poll(() => item(server, 'ideas1').text).toBe('Scritto e poi Esc')
+  await page.locator('.side nav').getByRole('link', { name: 'Guida pratica' }).click()
+  await expect(page).toHaveTitle(/^Guida pratica/); await expect(page.locator('main')).toBeFocused()
+})
+
+test('la foto grande si apre da tastiera e con un clic sul titolo', async ({ page, server }) => {
+  server.state.photos = [{ id: 'f1', path: 'x/a.jpg', col: 'days', item: 'days1', cap: 'Uno' }]
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Apri le foto' }).press('Enter'); await expect(page.locator('.lightbox')).toHaveCount(1)
+  await page.keyboard.press('Escape'); await expect(page.locator('.lightbox')).toHaveCount(0)
+  await page.getByRole('heading', { level: 1 }).click(); await expect(page.locator('.lightbox')).toHaveCount(1)
+})
+
+test('diario: nota salvata, e tenuta se il salvataggio non riesce', async ({ page, server }) => {
+  await page.goto('/diario')
+  const day = page.locator('.diary').first(), text = day.locator('textarea'), save = day.getByRole('button', { name: /Salva la nota/ })
+  await text.fill('Prima nota'); await save.click()
+  await expect(day.locator('.diary-note')).toContainText('Prima nota'); await expect(text).toHaveValue('')
+  server.fail = 'put_item'
+  await text.fill('Seconda nota'); await save.click()
+  await expect(page.locator('.toast.on')).toBeVisible(); await expect(text).toHaveValue('Seconda nota')
+})
+
+test('senza rete: pagine, foto e modifiche in attesa', async ({ page, context, server }) => {
+  server.state.photos = [{ id: 'f1', path: 'x/a.jpg', col: 'days', item: 'days1', cap: 'Uno' }, { id: 'f2', path: 'x/b.jpg', col: '', item: '', cap: 'Due' }]
+  await page.goto('/foto', { waitUntil: 'networkidle' })
+  await page.evaluate(async () => { await navigator.serviceWorker.ready })
+  await page.reload({ waitUntil: 'networkidle' }) // now served by the service worker
+  await expect.poll(() => page.evaluate(async () => (await (await caches.open('run-v1')).keys()).filter((r) => /storage/.test(r.url)).length)).toBe(2)
+  server.down = true; await context.setOffline(true)
+  await page.reload({ waitUntil: 'domcontentloaded' })
+  await expect.poll(() => page.locator('.tile img').evaluateAll((a) => a.filter((i) => i.naturalWidth > 0).length)).toBe(2)
+  await page.goto('/guida', { waitUntil: 'domcontentloaded' }); await expect(page.locator('.card')).toHaveCount(1)
+  await page.goto('/bagaglio', { waitUntil: 'domcontentloaded' }); await page.locator('.row .tick').first().check()
+  await expect(page.locator('.offline')).toContainText('1 modifica in attesa')
+  expect(item(server, 'pack1').done).toBeFalsy()
+  server.down = false; await context.setOffline(false)
+  await expect.poll(() => item(server, 'pack1').done).toBe(true); await expect(page.locator('.offline')).toHaveCount(0)
+})
+
+test('mappa: tappe, chicche, sentieri, servizi, giorno e variante', async ({ page }) => {
+  await page.goto('/mappa')
+  const stops = page.locator('.pin:not(.gem):not(.off):not(.trail)')
+  await expect(stops).toHaveCount(3); await expect(page.locator('.pin.gem')).toHaveCount(1); await expect(page.locator('.pin.off')).toHaveCount(1); await expect(page.locator('.pin.trail')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Partenze dei sentieri' }).click(); await expect(page.locator('.pin.trail')).toHaveCount(1)
+  const [poi] = await Promise.all([page.waitForRequest(/overpass-api\.de/), page.getByRole('button', { name: 'Supermercati' }).click()])
+  expect(poi.method()).toBe('POST'); await expect(page.locator('.leaflet-overlay-pane canvas').first()).toBeAttached()
+  await page.getByLabel('Giorno', { exact: true }).selectOption('2')
+  await expect(page.locator('.day-n')).toHaveText('2'); await expect(page.locator('.plain li')).toHaveText([/Cascata/, /Canyon segreto.*Chicca/])
+  await page.getByLabel('Itinerario da mostrare').selectOption('variants1')
+  await expect(page).toHaveURL(/v=variants1/); await expect(page.locator('.pin.var')).toHaveCount(2)
+})
+
+test('luoghi: solo chicche', async ({ page }) => {
+  await page.goto('/luoghi'); await expect(page.locator('.card')).toHaveCount(5)
+  await page.getByLabel('Solo chicche').check(); await expect(page.locator('.card')).toHaveCount(1)
+})
+
+test.describe('aurora', () => {
+  for (const oldKp of [true, false]) test('previsione con il formato NOAA ' + (oldKp ? 'vecchio' : 'nuovo'), async ({ page, server }) => {
+    server.now = '2031-09-20T20:00:00Z'; server.oldKp = oldKp
+    await page.clock.setFixedTime(new Date(server.now)); await page.goto('/aurora')
+    await expect(page.locator('.aur-night').first()).toContainText('Buone probabilità'); await expect(page.locator('.aur-night').first()).toContainText('4.0')
+  })
+  test("all'una di notte la notte in corso è ancora stanotte", async ({ page, server }) => {
+    server.now = '2031-09-20T01:00:00Z'
+    await page.clock.setFixedTime(new Date(server.now)); await page.goto('/aurora')
+    await expect(page.locator('.aur-night .kicker')).toHaveText(['Stanotte', /20/, /21/])
+  })
+  test('la colonna Notte compare solo se le notti sono diverse', async ({ page, server }) => {
+    server.state.items.filter((x) => x.col === 'days').forEach((x, i) => { x.data.date = '2031-08-1' + i })
+    await page.goto('/aurora'); await expect(page.getByText(/^Tutte le notti:/)).toBeVisible(); await expect(page.locator('.aur-w')).toHaveCount(0)
+    item(server, 'days3').date = '2031-12-20'
+    await page.reload(); await expect(page.locator('.aur-w')).toHaveCount(3); await expect(page.getByText(/^Tutte le notti:/)).toHaveCount(0)
+  })
+})
+
+test('un dato rotto non blocca il resto del sito', async ({ page, server }) => {
+  item(server, 'guide1').title = { a: 1 }
+  await page.goto('/guida'); await expect(page.getByText('Qualcosa non va')).toBeVisible(); await expect(page.locator('.side')).toBeVisible()
+})

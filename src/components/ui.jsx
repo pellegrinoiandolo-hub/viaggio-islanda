@@ -41,11 +41,11 @@ export function Cover({ photos = [], img, credit, sceneKind, seed, title, big, o
   const svg = !src && sceneKind ? scene(sceneKind, seed || title || 'x') : ''
   if (!src && !svg) return children ? <div className="cover cover-empty">{children}</div> : null
   return (
-    <div className={'cover' + (big ? ' cover-big' : '') + (p ? ' zoom' : '')} onClick={p ? onOpen : undefined}
-      {...(p ? { role: 'button', tabIndex: 0, 'aria-label': 'Apri le foto', onKeyDown: (e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), onOpen?.()) } : {})}>
+    <div className={'cover' + (big ? ' cover-big' : '') + (p ? ' zoom' : '')} onClick={p ? onOpen : undefined}>
       {svg && <div className="svg" dangerouslySetInnerHTML={{ __html: svg }} />}
       {src && <img src={src} alt={p?.cap || title || ''} loading="lazy" />}
       {!p && src && safeUrl(credit) && <a className="credit" href={credit} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()}>Foto: Wikimedia Commons</a>}
+      {p && <button className="cover-open" aria-label="Apri le foto" />}{/* its click reaches the div; a title inside the cover stays a title */}
       {photos.length > 1 && <span className="count">{photos.length} foto</span>}
       {children}
     </div>
