@@ -27,7 +27,7 @@ export type Level = 0 | 1 | 2 | null
 export type Road = { name: string; code: string | null; en: string; extra: string | null; notes: string[] }
 // 0 libera, 1 attenzione, 2 chiusa, null non si sa
 const STATE: Record<string, [string, Level]> = {
-  GREIDFAERT: ['Libera', 0], HALKUBLETTIR: ['Ghiaccio a tratti', 1], HALKA: ['Ghiaccio', 1], SNJOTHEKJA: ['Neve sulla strada', 1], THAEFINGUR: ['Neve, guida difficile', 1],
+  GREIDFAERT: ['Libera', 0], HALKUBLETTIR: ['Ghiaccio a tratti', 1], HALKA: ['Ghiaccio', 1], SNJOTHEKJA: ['Neve sulla strada', 1], THAEFINGUR: ['Neve, guida difficile', 1], FLUGHALT: ['Ghiaccio molto scivoloso', 1], THUNGFAERT: ['Neve alta, guida molto difficile', 1],
   OFAERT_ANNAD: ['Impraticabile', 2], OFAERT_VEDUR: ['Impraticabile per maltempo', 2], LOKAD: ['Chiusa', 2], OTHEKKT: ['Nessuna informazione', null], EKKI_I_THJONUSTU: ['Nessuna informazione', null],
 }
 const EXTRA: Record<string, string> = { ELJAGANGUR: 'rovesci di neve', SKAFRENNINGUR: 'neve spostata dal vento', SNJOKOMA: 'nevica', MOKSTUR: 'spazzaneve al lavoro', OVEDUR: 'tempesta', STORHRID: 'bufera' }
@@ -38,7 +38,7 @@ export function roadState(r?: Road): { text: string; level: Level } {
   if (!r || (!r.code && !en)) return { text: 'Nessuna informazione', level: null }
   const s: [string, Level] = (r.code && STATE[r.code]) || [en || 'Stato da verificare', 1]
   if (r.extra === 'ALLUR_AKSTUR_BANN' || /closed|impass/i.test(en)) return { text: s[1] === 2 ? s[0] : 'Chiusa', level: 2 }
-  const more = [r.extra && (EXTRA[r.extra] ?? 'avviso da verificare'), ...r.notes].filter(Boolean)
+  const more = [r.extra && (EXTRA[r.extra] ?? (s[1] === null ? '' : 'avviso da verificare')), ...r.notes].filter(Boolean)
   return { text: [s[0], ...more].join(', '), level: s[1] === 0 && more.length ? 1 : s[1] }
 }
 

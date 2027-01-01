@@ -44,3 +44,7 @@ test('mai visti e senza rete: dice chi chiamare', async ({ page, server }) => {
 test('un avviso mai visto non è mai «Libera» e basta', () => {
   expect(roadState({ name: 'X', code: 'GREIDFAERT', en: 'Easily passable', extra: 'NUOVO_DIVIETO', notes: [] })).toEqual({ text: 'Libera, avviso da verificare', level: 1 })
 })
+test('stati veri: senza notizie resta senza notizie, e i due più rari sono in italiano', () => {
+  const r = (code: string, extra: string | null = null) => roadState({ name: 'X', code, en: 'Something', extra, notes: [] })
+  expect(r('OTHEKKT', 'OTHEKKT')).toEqual({ text: 'Nessuna informazione', level: null }); expect(r('FLUGHALT')).toEqual({ text: 'Ghiaccio molto scivoloso', level: 1 }); expect(r('THUNGFAERT')).toEqual({ text: 'Neve alta, guida molto difficile', level: 1 })
+})
