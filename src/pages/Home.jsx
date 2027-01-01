@@ -48,7 +48,7 @@ export default function Home() {
       <div className="home-main">
         {d && <div className="panel today"><DayBody d={d} i={i} as="h2" bare={inTrip} />
           {inTrip && days[i + 1] && <p className="note">Domani: {days[i + 1].title}{days[i + 1].base ? ', notte a ' + days[i + 1].base : ''}</p>}
-          <p className="links"><Link to="/itinerario">Tutto l'itinerario</Link>{inTrip && <Link to="/strade">Stato delle strade</Link>}{inTrip && <Link to={'/diario#g-' + d.id}>Diario di oggi</Link>}</p></div>}
+          <p className="links"><Link to="/itinerario">Tutto l'itinerario</Link>{(inTrip || (before && left != null && left <= 14)) && <Link to="/pronti">Pronti senza rete?</Link>}{inTrip && <Link to="/strade">Stato delle strade</Link>}{inTrip && <Link to={'/diario#g-' + d.id}>Diario di oggi</Link>}</p></div>}
         {inTrip && SOS}
         {gems.length > 0 && <div className="panel"><h2 className="panel-title"><i className="key gem" /> {inTrip ? 'Chicche di oggi' : 'Chicche del primo giorno'}</h2>
           <ul className="plain">{gems.map((p) => <li key={p.id}><Link to={'/luoghi#' + p.id}>{p.name}</Link>{p.time && <span className="note"> {p.time}</span>}</li>)}</ul>

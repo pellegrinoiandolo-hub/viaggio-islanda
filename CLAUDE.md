@@ -40,13 +40,16 @@ Serve sia per pianificare (computer) sia come guida in viaggio (telefono).
   (il plugin in `vite.config.js` lo scrive come `/sw.js` con l'elenco dei file da tenere offline; esiste solo nella build).
 - Lo store tiene l'ultimo stato in `localStorage` (`isl-state`); le modifiche fatte senza rete vanno in `isl-out` e partono al ritorno della rete.
 - Una lettura dello stato arrivata mentre si salva viene scartata e rifatta (`saving` in `store.jsx`): ogni nuova scrittura deve passare da lì.
+- Pronti a partire (`/pronti`, `Ready.jsx`): legge le memorie vere (`app-*`, `run-v1`, `tiles-v1`, `isl-*`) e scarica ciò che manca. Un nuovo dato utile senza rete va
+  aggiunto a `inspect`. Le tessere della mappa si contano soltanto: OpenStreetMap vieta di scaricarle in blocco.
 - I caratteri sono inclusi nel sito (`@fontsource-variable`), non da Google Fonts.
 
 ## Servizi esterni (senza chiavi)
 - Mappa: Leaflet + tessere OpenStreetMap (attribuzione obbligatoria, niente download in blocco). Percorso stradale da
   `router.project-osrm.org`, salvato in `localStorage` (`isl-route`). Sotto le tessere c'è la costa da `src/lib/coast.js`, visibile offline.
-  La pagina `/mappa` aggiunge chicche, partenze dei sentieri, varianti e i servizi (supermercati, benzina, piscine, bagni) presi da
-  OpenStreetMap con Overpass (`overpass-api.de`), salvati in `isl-poi` per 30 giorni.
+  La pagina `/mappa` aggiunge chicche, partenze dei sentieri, varianti e i servizi (supermercati, benzina, piscine, bagni) di OpenStreetMap, che stanno
+  in `src/lib/services.js` (data di scarico in testa): i server pubblici Overpass rifiutano spesso le richieste, quindi il sito non li chiama. Per aggiornarli si
+  rifà una sola richiesta Overpass a mano.
 - Strade (`/strade`): tratti e stato da Vegagerðin (CC BY 4.0, attribuzione obbligatoria), salvati in `isl-strade`. Il loro server non permette la lettura da altri siti:
   si chiede `/dati/strade`, che Vercel inoltra (`rewrites` in `vercel.json`; in `npm run dev` il `proxy` di `vite.config.js`; in `preview` non esiste). I tratti mostrati
   sono in `src/lib/roads.js`. Uno stato non in elenco mostra il testo inglese ufficiale e non va mai dato per libero. Il service worker non salva `/dati/`.

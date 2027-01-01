@@ -2,7 +2,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from './site.js'
 
-const PAGES = { '/': 'Viaggio di prova', '/itinerario': 'Itinerario', '/luoghi': 'Luoghi', '/mappa': 'Mappa', '/aurora': 'Aurora boreale', '/strade': 'Strade', '/varianti': 'Varianti', '/escursioni': 'Escursioni', '/alloggi': 'Alloggi', '/prenotazioni': 'Da prenotare', '/spese': 'Spese', '/bagaglio': 'Bagaglio', '/acquisti': 'Da comprare', '/diario': 'Diario', '/foto': 'Foto', '/guida': 'Guida pratica', '/contatti': 'Contatti', '/idee': 'Idee', '/impostazioni': 'Impostazioni', '/altro': 'Altro' }
+const PAGES = { '/': 'Viaggio di prova', '/itinerario': 'Itinerario', '/luoghi': 'Luoghi', '/mappa': 'Mappa', '/aurora': 'Aurora boreale', '/strade': 'Strade', '/pronti': 'Pronti a partire', '/varianti': 'Varianti', '/escursioni': 'Escursioni', '/alloggi': 'Alloggi', '/prenotazioni': 'Da prenotare', '/spese': 'Spese', '/bagaglio': 'Bagaglio', '/acquisti': 'Da comprare', '/diario': 'Diario', '/foto': 'Foto', '/guida': 'Guida pratica', '/contatti': 'Contatti', '/idee': 'Idee', '/impostazioni': 'Impostazioni', '/altro': 'Altro' }
 const SCREENS = { 'computer, chiaro': { viewport: { width: 1440, height: 900 }, colorScheme: 'light' }, 'telefono, scuro': { viewport: { width: 375, height: 800 }, isMobile: true, hasTouch: true, colorScheme: 'dark' } }
 
 const check = async (page) => {

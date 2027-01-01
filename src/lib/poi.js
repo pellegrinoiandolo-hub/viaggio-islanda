@@ -1,4 +1,4 @@
-/* Kinds of services shown on the map (data from OpenStreetMap, loaded in TripMap.jsx). */
+/* Kinds of services shown on the map (data from OpenStreetMap, in services.js). */
 export const POI = {
   shop: { label: 'Supermercati', one: 'Supermercato', color: '#6E8B3D' },
   fuel: { label: 'Benzina', one: 'Distributore', color: '#1E2326' },

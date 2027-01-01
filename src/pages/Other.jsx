@@ -57,7 +57,7 @@ function Install() {
         : ios ? <p className="note">Su iPhone: apri il sito in Safari, tocca il pulsante Condividi e poi "Aggiungi alla schermata Home".</p>
         : <p className="note">Dal menu del browser scegli "Installa app" o "Aggiungi alla schermata Home".</p>}
     </>}
-    <p className="note">Prima di partire aprite una volta tutte le pagine e la mappa con il wifi: le immagini e la mappa viste restano sul telefono.</p>
+    <p className="note">Prima di partire controllate con il wifi cosa è già sul telefono: <Link to="/pronti">Pronti a partire</Link>.</p>
   </div>
 }
 

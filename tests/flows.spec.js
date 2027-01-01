@@ -142,6 +142,23 @@ test('meteo: la mattina senza rete restano le previsioni scaricate la sera prima
   await page.getByLabel('Giorno del meteo').selectOption('2'); await expect(page.locator('.meteo')).toContainText('Meteo non disponibile senza rete')
 })
 
+test('pronti a partire: scarica, conta la mappa già vista e avvisa quando i dati invecchiano', async ({ page, context, server }) => {
+  server.state.photos = [{ id: 'f1', path: 'x/a.jpg', col: 'days', item: 'days1' }]
+  const row = (n) => page.locator('.road').filter({ has: page.locator('b', { hasText: n }) }), head = page.locator('.panel-title')
+  await page.clock.setFixedTime(new Date('2031-05-01T20:00:00Z')); await page.goto('/pronti'); await expect(row('Meteo')).toContainText('Non ancora')
+  await page.clock.setFixedTime(new Date('2031-07-31T20:00:00Z')); await page.goto('/pronti')
+  await expect(row('App e foto')).toContainText('Pronto'); await expect(row('Meteo')).toContainText('0 giorni su 3')
+  await page.evaluate(async () => { await navigator.serviceWorker.ready; if (!navigator.serviceWorker.controller) await new Promise((z) => navigator.serviceWorker.addEventListener('controllerchange', z, { once: true })) })
+  await page.getByRole('button', { name: 'Scarica quello che manca' }).click()
+  await expect(head).toHaveText('Manca una cosa'); await expect(row('Meteo')).toContainText('3 giorni su 3'); await expect(row('Foto del gruppo')).toContainText('1 su 1')
+  await expect(row('Mappa')).toContainText('giorni 1, 2, 3'); await expect(row('Mappa').getByRole('link')).toHaveAttribute('href', '/mappa?g=1')
+  await page.evaluate(async () => { const c = await caches.open('tiles-v1') // the tiles of the three stops, as the map would leave them
+    for (const u of ['9/224/136', '9/228/138']) await c.put(`https://tile.openstreetmap.org/${u}.png`, new Response('x')) })
+  await page.reload(); await expect(head).toHaveText('Tutto pronto anche senza rete'); await expect(page.getByRole('button', { name: /Scarica/ })).toHaveCount(0)
+  server.down = true; await context.setOffline(true); await page.clock.setFixedTime(new Date('2031-08-02T07:00:00Z')); await page.goto('/pronti', { waitUntil: 'domcontentloaded' })
+  await expect(head).toHaveText('Mancano 3 cose'); await expect(row('Strade')).toContainText('Manca'); await expect(page.getByRole('button', { name: /Scarica/ })).toBeDisabled()
+})
+
 test('strade: chiuse, stati sconosciuti, ricerca e dati vecchi senza rete', async ({ page, context }) => {
   await page.clock.setFixedTime(new Date('2031-08-01T20:00:00Z')); await page.goto('/strade')
   const row = (n) => page.locator('.road', { hasText: n })
@@ -160,8 +177,7 @@ test('mappa: tappe, chicche, sentieri, servizi, giorno e variante', async ({ pag
   const stops = page.locator('.pin:not(.gem):not(.off):not(.trail)')
   await expect(stops).toHaveCount(3); await expect(page.locator('.pin.gem')).toHaveCount(1); await expect(page.locator('.pin.off')).toHaveCount(1); await expect(page.locator('.pin.trail')).toHaveCount(0)
   await page.getByRole('button', { name: 'Partenze dei sentieri' }).click(); await expect(page.locator('.pin.trail')).toHaveCount(1)
-  const [poi] = await Promise.all([page.waitForRequest(/overpass-api\.de/), page.getByRole('button', { name: 'Supermercati' }).click()])
-  expect(poi.method()).toBe('POST'); await expect(page.locator('.leaflet-overlay-pane canvas').first()).toBeAttached()
+  await page.getByRole('button', { name: 'Supermercati' }).click(); await expect(page.locator('.leaflet-overlay-pane canvas').first()).toBeAttached()
   await page.getByLabel('Giorno', { exact: true }).selectOption('2')
   await expect(page.locator('.day-n')).toHaveText('2'); await expect(page.locator('.plain li')).toHaveText([/Cascata/, /Canyon segreto.*Chicca/])
   await page.getByLabel('Itinerario da mostrare').selectOption('variants1')

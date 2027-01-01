@@ -6,6 +6,7 @@ import Collection from './pages/Collection.jsx'
 import Diary from './pages/Diary.jsx'
 import MapPage from './pages/MapPage.jsx'
 import Aurora from './pages/Aurora.jsx'
+import Ready from './pages/Ready.jsx'
 import Roads from './pages/Roads.jsx'
 import { Gate, More, Photos, Settings } from './pages/Other.jsx'
 import { Toast } from './components/ui.jsx'
@@ -39,6 +40,7 @@ export const GROUPS = [
     { to: '/acquisti', label: 'Da comprare', hint: 'Prima di partire, da assaggiare, ricordi' },
   ]],
   ['Sul posto', [
+    { to: '/pronti', label: 'Pronti a partire', hint: 'Cosa funziona senza rete su questo telefono' },
     { to: '/strade', label: 'Strade', hint: 'Aperte, chiuse e piste F, adesso' },
     { to: '/aurora', label: 'Aurora boreale', hint: 'Buio, nuvole e attività di ogni notte' },
     { to: '/guida', label: 'Guida pratica', hint: 'Guida, soldi, meteo, sicurezza' },
@@ -92,6 +94,7 @@ function Shell() {
         {Object.entries(COL_ROUTES).map(([p, c]) => <Route key={p} path={'/' + p} element={<Collection col={c} key={c} />} />)}
         <Route path="/diario" element={<Diary />} />
         <Route path="/mappa" element={<MapPage />} />
+        <Route path="/pronti" element={<Ready />} />
         <Route path="/strade" element={<Roads />} />
         <Route path="/aurora" element={<Aurora />} />
         <Route path="/foto" element={<Photos />} />
