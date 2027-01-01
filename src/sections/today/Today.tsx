@@ -5,7 +5,7 @@ import { Linkify } from '../../app/Linkify'
 import { Tile } from '../../app/Tile'
 import { moveText, settle } from '../../core/costs'
 import { shared } from '../../core/photos'
-import { coverOf, nextStop, plan, stopsOf, type Day } from '../../core/plan'
+import { coverOf, nextStop, skyOf, plan, stopsOf, type Day } from '../../core/plan'
 import { useDayRoad } from '../../core/route'
 import { useTrip } from '../../core/store'
 import type { Item } from '../../core/types'
@@ -20,7 +20,7 @@ import './today.css'
 
 const Poster = ({ cover, color, title, children, sos }: { cover?: string; color?: string; title: string; children?: ReactNode; sos?: boolean }) =>
   <section className="hero now on-photo" data-photo={cover ? '' : undefined} style={{ '--t': color } as CSSProperties}><Img src={cover} />
-    {sos && <a className="sos" href="tel:112"><Icon name="phone" size={18} />Emergenza 112</a>}
+    {sos && <a className="sos" href="tel:112"><Icon name="phone" size={18} /><span>Emergenza </span>112</a>}
     <div><h1>{title}</h1>{children}</div></section>
 
 export function Today() {
@@ -67,7 +67,7 @@ function Todo() {
 
 function During({ days, d, now }: { days: Day[]; d: Day; now: string }) {
   const { col, photos, put, say } = useTrip(), { stops } = useDayRoad(days, d.n, col('places')), next = nextStop(stops), at = next && point(next)
-  const w = useWeather([next, ...stops].map((s) => s && point(s)).find(Boolean) || null, now), rest = stops.filter((s) => s !== next && !s.seen)
+  const w = useWeather(skyOf(stops), now), rest = stops.filter((s) => s !== next && !s.seen)
   const tomorrow = days[d.n], soon = (tomorrow && stopsOf(tomorrow, col('places')).map(point).find(Boolean)) || null
   useWeather(soon, str(tomorrow?.date)) // scaricato adesso: domattina potrebbe non esserci rete
   const tap = useRef(-1e9), mark = (on: boolean) => put('places', next!.id, { seen: on }), old = w && Date.now() - w.at > 36e5

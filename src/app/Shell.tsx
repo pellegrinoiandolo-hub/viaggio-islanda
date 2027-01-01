@@ -4,33 +4,40 @@ import { inSpace, sections } from '../core/sections'
 import { useTrip } from '../core/store'
 import { Icon } from '../ui/Icon'
 import { pathOf, SPACES } from './spaces'
+import { Quick } from './Quick'
+import { Search } from './Search'
 import { TripMenu } from './TripMenu'
 
 export function Shell() {
   const { trip: id = '' } = useParams(), { pathname } = useLocation(), { trip } = useTrip()
-  const [menu, setMenu] = useState(false), main = useRef<HTMLElement>(null), first = useRef(pathname)
+  const [menu, setMenu] = useState<'' | 'trip' | 'search' | 'add'>(''), main = useRef<HTMLElement>(null), first = useRef(pathname)
   const here = decodeURI(pathname).split('/')[2] || '', section = sections.find((s) => s.path === here), space = section?.space ?? SPACES.find((s) => s.id === here)?.id
   const subs = space ? inSpace(space) : []
   const title = section?.title || SPACES.find((s) => s.id === space)?.title
   useEffect(() => { document.title = [title, trip.name].filter(Boolean).join(' · ') }, [title, trip.name])
   useEffect(() => { // pagina nuova: si riparte dall'alto e chi usa un lettore di schermo la sente
-    setMenu(false)
+    setMenu('')
     document.querySelector('.tabs [aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'center' })
     if (first.current === pathname) return
-    first.current = ''; scrollTo(0, 0); main.current?.focus({ preventScroll: true })
+    first.current = ''; scrollTo(0, 0); if (document.activeElement?.tagName !== 'TEXTAREA') main.current?.focus({ preventScroll: true }) // la nota nuova ha già il cursore
   }, [pathname])
-  const name = <button className="trip" onClick={() => setMenu(true)} aria-haspopup="dialog"><span>{trip.name}</span><Icon name="chevron-down" size={18} /></button>
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => { if (e.key !== '/' || e.ctrlKey || e.metaKey || (e.target as HTMLElement).matches?.('input, textarea, select') || document.querySelector('[role=dialog]')) return; e.preventDefault(); setMenu('search') }
+    addEventListener('keydown', key); return () => removeEventListener('keydown', key)
+  }, [])
+  const acts = <div className="acts"><button type="button" aria-label="Cerca" aria-haspopup="dialog" onClick={() => setMenu('search')}><Icon name="search" size={24} /></button><button type="button" aria-label="Aggiungi" aria-haspopup="dialog" onClick={() => setMenu('add')}><Icon name="plus" size={26} /></button></div>
+  const name = <button className="trip" onClick={() => setMenu('trip')} aria-haspopup="dialog"><span>{trip.name}</span><Icon name="chevron-down" size={18} /></button>
   const sub = (cls: string) => subs.length > 1 && <div className={cls}>{subs.map((s) => <Link key={s.id} to={`/${id}/${s.path}`} aria-current={s === section ? 'page' : undefined}>{s.title}</Link>)}</div>
   return <div className="app" data-over={space === 'oggi' ? '' : undefined}>
     <a className="skip" href="#contenuto" onClick={(e) => { e.preventDefault(); main.current?.focus() }}>Vai al contenuto</a>
-    <div className="side">{name}
+    <div className="side">{name}{acts}
       <nav aria-label="Spazi">{SPACES.map((s) => <div key={s.id} className="space">
         <Link to={`/${id}/${pathOf(s.id)}`} aria-current={s.id === space ? 'page' : undefined}><Icon name={s.icon} />{s.title}</Link>
         {s.id === space && sub('subs')}</div>)}</nav>
     </div>
-    <header className="top">{name}</header>
+    <header className="top">{name}{acts}</header>
     <main id="contenuto" ref={main} tabIndex={-1}><NetNote />{sub('tabs')}<Outlet /></main>
-    {menu && <TripMenu onClose={() => setMenu(false)} />}
+    {menu === 'trip' && <TripMenu onClose={() => setMenu('')} />}{menu === 'search' && <Search onClose={() => setMenu('')} />}{menu === 'add' && <Quick onClose={() => setMenu('')} />}
   </div>
 }
 

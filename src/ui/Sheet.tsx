@@ -34,8 +34,8 @@ export function Sheet({ title, cls = '', onClose, children }: { title: string; c
   return (
     <div className="sheet-bg" onClick={(e) => { if (e.target === e.currentTarget) leave() }}>
       <div ref={ref} tabIndex={-1} className={'sheet ' + cls} role="dialog" aria-modal="true" aria-label={title}>
-        <header><h2>{title}</h2><Button onClick={leave}>Fine</Button></header>
-        <div><Leave value={leave}>{children}</Leave></div>
+        <div className="sheet-top"><h2>{title}</h2><Button onClick={leave}>Fine</Button></div>
+        <div className="sheet-body"><Leave value={leave}>{children}</Leave></div>
       </div>
     </div>
   )

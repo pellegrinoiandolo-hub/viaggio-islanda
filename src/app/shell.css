@@ -2,9 +2,12 @@
 .app { min-height: 100dvh; padding-bottom: calc(68px + var(--safe)) }
 .trip { display: inline-flex; align-items: center; gap: 6px; min-height: 48px; font-size: 21px; font-weight: 800; max-width: 100% }
 .trip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
-.top { padding: calc(6px + env(safe-area-inset-top, 0px)) 20px 2px; position: relative; z-index: 2; display: flex }
-.app[data-over] .top { position: absolute; inset: 0 auto auto 0; max-width: 60%; color: #fff; text-shadow: 0 1px 8px #0008 }
-.side > .trip { display: none }
+.top { padding: calc(6px + env(safe-area-inset-top, 0px)) 20px 2px; position: relative; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 8px }
+.app[data-over] .top { position: absolute; inset: 0 0 auto; color: #fff; pointer-events: none; text-shadow: 0 1px 8px #0008 }
+.app[data-over] .top > * { pointer-events: auto } .top .trip { min-width: 0 }
+.acts { display: flex; flex: none } .acts button { width: 48px; height: 48px; display: grid; place-items: center; border-radius: 12px } .top .acts { margin-right: -10px }
+.app:has(.sos) .top .trip { max-width: calc(100% - 184px) }
+.side > .trip, .side > .acts { display: none }
 nav { position: fixed; z-index: 20; inset: auto 0 0; display: flex; background: var(--bg); border-top: 1px solid var(--line); padding: 4px 4px var(--safe) }
 .space { flex: 1 }
 .space > a { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 8px 0; min-height: 60px; font-size: 15px; font-weight: 650; text-decoration: none; color: var(--mu); border-radius: 12px }
@@ -26,6 +29,7 @@ nav { position: fixed; z-index: 20; inset: auto 0 0; display: flex; background: 
   .side { position: sticky; top: 0; height: 100dvh; background: var(--side); display: flex; flex-direction: column; gap: 16px; padding-top: 16px; overflow-y: auto }
   .side > .trip { display: flex; justify-content: center; margin: 0 8px; font-size: 16px; text-align: center }
   .side > .trip span { white-space: normal; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3 } .side > .trip svg { display: none }
+  .side > .acts { display: flex; justify-content: center } .side .acts button { width: 44px } @media (hover: hover) { .side .acts button:hover { background: var(--line) } }
   nav { position: static; flex-direction: column; gap: 4px; background: none; border: 0; padding: 0 8px }
   .space { flex: none }
   .space > a { min-height: 68px; justify-content: center }
@@ -35,7 +39,7 @@ nav { position: fixed; z-index: 20; inset: auto 0 0; display: flex; background: 
 }
 @media (min-width: 1100px) {
   .app { grid-template-columns: 208px minmax(0, 1fr) }
-  .side > .trip { justify-content: space-between; margin: 0 12px 0 24px; font-size: 21px; text-align: left } .side > .trip svg { display: block }
+  .side > .trip { justify-content: space-between; margin: 0 12px 0 24px; font-size: 21px; text-align: left } .side > .trip svg { display: block } .side > .acts { justify-content: flex-start; margin-left: 14px; gap: 8px }
   nav { padding: 0 12px }
   .space > a { flex-direction: row; justify-content: flex-start; gap: 12px; min-height: 48px; padding: 0 12px; font-size: 19px }
   .subs { display: grid; padding: 4px 0 8px 46px }
@@ -117,3 +121,6 @@ summary::-webkit-details-marker { display: none } summary::after { content: ''; 
 .sheet.view { max-width: 1100px } .view .pic { position: relative; background: #0b1c13; border-radius: var(--r); overflow: hidden; min-height: 200px; touch-action: pan-y pinch-zoom } .view .pic img { width: 100%; max-height: 62dvh; object-fit: contain }
 .view .pic .btn { position: absolute; top: calc(50% - 24px); left: 8px; width: 48px; padding: 0 } .view .pic .btn + .btn { left: auto; right: 8px } .view .pic .btn:disabled { visibility: hidden }
 .row:empty { display: none }
+.hits { display: grid; gap: 8px } .hits h3 { font-size: 18px; font-weight: 750 } .hits .links b { overflow-wrap: anywhere; min-width: 0 } .hits .links span { flex-basis: 100%; overflow-wrap: anywhere }
+.quick { display: grid; grid-template-columns: 1fr 1fr; gap: 10px } .quick .btn { min-height: 76px; width: 100%; font-size: 20px } .quick .up { justify-items: stretch }
+.tile .t > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden } .rail.small b { -webkit-line-clamp: 3 }

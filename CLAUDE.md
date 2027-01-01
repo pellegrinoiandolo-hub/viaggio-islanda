@@ -1,8 +1,8 @@
 # Viaggi — il sito del gruppo (2.0)
 
 Sito privato per organizzare e vivere i viaggi, sempre con le stesse persone. Serve per pianificare (computer) e come guida sul posto (telefono, anche senza rete).
-Progetto in `docs/superpowers/specs/`, piani in `docs/superpowers/plans/`, stile in `docs/design/`. Il ramo `versione-2.0` contiene la tappa 1 (Oggi e Viaggio); Prepara, Gruppo
-e Guida arrivano dopo e fino ad allora si usano dal sito 1.x (`main`), con gli stessi dati.
+Progetto in `docs/superpowers/specs/`, piani in `docs/superpowers/plans/`, stile in `docs/design/`. Il ramo `versione-2.0` contiene le tappe 1 e 2 (Oggi, Viaggio,
+Prepara, Gruppo); Guida arriva con la tappa 3 e fino ad allora si usa dal sito 1.x (`main`), con gli stessi dati.
 
 ## Stack
 - Vite, React 19, TypeScript stretto, CSS semplice. Nessun altro strato: prima di aggiungere una libreria, guardare se basta la piattaforma.
@@ -10,10 +10,11 @@ e Guida arrivano dopo e fino ad allora si usano dal sito 1.x (`main`), con gli s
 
 ## Struttura
 - `src/core`: dati e regole, senza aspetto. `store.ts` (stato, coda, sincronizzazione), `kv.ts` (IndexedDB), `remote.ts`, `legacy.ts` (passaggio dal sito 1.x), `plan.ts` (giorni, tappe, colori),
-  `time.ts` (fase del viaggio), `route.ts`, `weather.ts`, `photos.ts`, `types.ts`.
+  `time.ts` (fase del viaggio), `route.ts`, `weather.ts`, `photos.ts`, `upload.ts`, `costs.ts` (saldi), `excel.ts`, `search.ts`, `ready.ts` (cosa c'è sul telefono), `install.ts`, `types.ts`.
 - `src/ui`: pezzi comuni (`Sheet`, `Field`, `Button`, `Img`, `Icon`), colori in `tokens.css`.
-- `src/app`: struttura, ingresso, e le pagine standard: `List` (elenco), `ItemPage` (scheda), `Form` (modulo).
-- `src/sections/<nome>/index.ts`: una sezione. **Aggiungere una cartella basta**: menu, elenco, scheda e modulo arrivano dai campi (`Section` in `types.ts`). `page` solo se l'elenco standard non va bene.
+- `src/app`: struttura, ingresso, e le pagine standard: `List` (elenco), `ItemPage` (scheda), `Form` (modulo); `Search` (tasto `/`), `Quick` (il +), `TripForm` (dati del viaggio), `Gallery`.
+- `src/sections/<nome>/index.ts`: una sezione. **Aggiungere una cartella basta**: menu, elenco, scheda e modulo arrivano dai campi (`Section` in `types.ts`). `page` solo se l'elenco standard non va bene;
+  `rows` righe con spunta, `Head` riepilogo sopra, `More` in fondo alla scheda, `link` dove apre la ricerca se non c'è scheda.
 - `src/packs/<viaggio>`: ciò che vale solo per un luogo (la costa dell'Islanda).
 
 ## Accesso e database
@@ -25,11 +26,15 @@ e Guida arrivano dopo e fino ad allora si usano dal sito 1.x (`main`), con gli s
 - La cartella delle foto è il segreto che le protegge: la policy SELECT su `storage.objects` vale solo per caricare ed eliminare, mai per elencare. Non allargarla.
 - «Giorno 4» in un luogo è il quarto giorno dell'elenco. `gem` segna le chicche: deviazioni facoltative, fuori dalle tappe e dal percorso. `at` è l'orario previsto, `time` la durata, `seen` visto.
 
+- Spese: in euro o nella valuta del viaggio (`currency`, `rate`). Una spesa con valuta, importo o nome sconosciuto resta fuori dai saldi e sta in «Da sistemare» (`odd`). `split` vuoto = tutti.
+- Foto: ridotte a 1800 px, `col`+`item` dicono di cosa sono. Quelle di `costs` sono scontrini: mai in galleria, diario, copertine o copia automatica (`shared()`). Caricarle richiede la rete.
+- Diario: `{day: id del giorno, text, by}`.
+
 ## Modifiche e assenza di rete
 - Ogni modifica si vede subito, va in `outbox` (una riga ciascuna) e parte in ordine prima di ogni lettura. Una lettura cominciata prima di una modifica si butta. Scrivere sempre con `put/add/del/vote` di `useTrip()`.
 - Errori passeggeri (rete, 5xx, 429, `PGRST*`) lasciano la coda com'è; un errore sui dati toglie solo quella modifica e lo dice; `28000` riporta all'ingresso ma tiene la coda. Una modifica può arrivare due volte: devono restare ripetibili.
 - Il sito si apre sempre dalla copia salvata; una versione nuova arriva in sottofondo e si vede all'apertura successiva.
-- `src/sw.js` (scritto come `/sw.js` da `vite.config.js`, solo nella build): `app-*` con il sito, `foto-v1` con le copertine del viaggio aperto, `tiles-v1` con le tessere già viste (OpenStreetMap vieta di scaricarle in blocco).
+- `src/sw.js` (scritto come `/sw.js` da `vite.config.js`, solo nella build): `app-*` con il sito, `foto-v1` con copertine e foto del viaggio aperto, `tiles-v1` con le tessere già viste (OpenStreetMap vieta di scaricarle in blocco).
 - Nomi in IndexedDB `viaggi/kv`: `k, me, join, trips, state:<viaggio>, strada:<punti>, meteo:<luogo,data>`.
 
 ## Servizi esterni (senza chiavi)
@@ -47,5 +52,5 @@ e Guida arrivano dopo e fino ad allora si usano dal sito 1.x (`main`), con gli s
 - Foto del sito in `public/img/`: lato lungo 1200 px, circa 300 KB al massimo; `img` e `credit` si scrivono nei dati solo dopo che il file è online.
 
 ## Comandi
-- `npm run dev`, `npm run check` (tipi), `npm run build`, `npm test` (build e tutte le prove, circa 40 secondi). `npx playwright test viaggio` ne lancia una parte sull'ultima build.
+- `npm run dev`, `npm run check` (tipi), `npm run build`, `npm test` (build e tutte le prove, circa un minuto e mezzo). `npx playwright test viaggio` ne lancia una parte sull'ultima build.
 - Le prove usano un server finto e dati inventati (`tests/site.ts`). Il repository è pubblico: mai dati reali del viaggio, codici o segreti, nemmeno nelle prove e nei documenti.

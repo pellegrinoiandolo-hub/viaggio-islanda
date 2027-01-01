@@ -2,6 +2,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { App } from './app/App'
 import { Crash } from './app/Crash'
+import './core/install'
 import { boot } from './core/store'
 import { applyTheme } from './ui/theme'
 import '@fontsource-variable/sofia-sans-semi-condensed/wght.css' // incluso nel sito, così c'è anche senza rete

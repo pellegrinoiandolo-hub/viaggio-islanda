@@ -11,6 +11,9 @@ export const stopsOf = (d: { n: number }, places: Item[]): Stop[] => on(d, place
 export const gemsOf = (d: { n: number }, places: Item[]): Stop[] => on(d, places).filter((p) => p.gem)
 export const nextStop = (stops: Stop[]) => stops.find((s) => !s.seen)
 
+/* Il punto di cui guardare il meteo: la prossima tappa, o la prima che ha una posizione. */
+export const skyOf = (stops: Stop[]) => [nextStop(stops), ...stops].map((s) => s && point(s)).find(Boolean) || null
+
 /* Foto di una voce: quella del gruppo ("foto:percorso") o quella del sito ("img/file.jpg"). Si disegna con ui/Img. */
 export const coverOf = (col: string, i: Item, photos: Photo[] = []) => {
   const p = col !== 'costs' && photos.find((x) => x.col === col && x.item === i.id)

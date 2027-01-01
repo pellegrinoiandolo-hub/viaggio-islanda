@@ -1,0 +1,2 @@
+.lead { font-size: 21px; font-weight: 650; max-width: 40ch }
+.checks { list-style: none; max-width: 760px } .checks li { display: grid; grid-template-columns: 24px 1fr auto; gap: 12px; align-items: start; padding: 14px 0; border-bottom: 1px solid var(--line) } .checks p { color: var(--mu) } .checks li > span { font-weight: 700 } .checks li[data-ok=null] > :is(span, svg) { color: var(--mu) } .checks a { display: inline-flex; align-items: center; min-height: 44px }

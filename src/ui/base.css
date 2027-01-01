@@ -45,8 +45,8 @@ main:focus { outline: none }
 
 .sheet-bg { position: fixed; inset: 0; z-index: 30; background: #0b1c1399; display: grid; align-items: end; justify-items: center; animation: fade .2s }
 .sheet { width: 100%; max-width: 640px; max-height: 92dvh; display: flex; flex-direction: column; background: var(--bg); border-radius: 22px 22px 0 0; animation: up .26s var(--ease); outline: none }
-.sheet header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 20px 8px }
-.sheet > div { overflow-y: auto; overscroll-behavior: contain; padding: 8px 20px calc(24px + var(--safe)); display: grid; gap: 18px }
+.sheet-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 20px 8px }
+.sheet-body { overflow-y: auto; overscroll-behavior: contain; padding: 8px 20px calc(24px + var(--safe)); display: grid; gap: 18px }
 .sheet-bg.out { animation: fade .16s reverse forwards } .sheet-bg.out .sheet { animation: up .16s reverse forwards }
 @media (min-width: 820px) { .sheet-bg { align-items: center } .sheet { border-radius: 22px } .form { grid-template-columns: 1fr 1fr } .form > .wide { grid-column: 1 / -1 } }
 @keyframes fade { from { opacity: 0 } }

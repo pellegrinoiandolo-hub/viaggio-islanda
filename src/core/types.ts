@@ -33,5 +33,6 @@ export type Section = {
   label(i: Item): string
   sub?(i: Item): string
   tail?(i: Item): string // a destra nella riga
+  link?(i: Item, col: (c: string) => Item[]): string // dove si apre una voce, se non ha una scheda
   page?: ComponentType // senza, usa l'elenco standard
 }
