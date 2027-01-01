@@ -36,7 +36,7 @@ Prepara, Gruppo); Guida arriva con la tappa 3 e fino ad allora si usa dal sito 1
 - Errori passeggeri (rete, 5xx, 429, `PGRST*`) lasciano la coda com'è; un errore sui dati toglie solo quella modifica e lo dice; `28000` riporta all'ingresso ma tiene la coda. Una modifica può arrivare due volte: devono restare ripetibili.
 - Il sito si apre sempre dalla copia salvata; una versione nuova arriva in sottofondo e si vede all'apertura successiva.
 - `src/sw.js` (scritto come `/sw.js` da `vite.config.js`, solo nella build): `app-*` con il sito, `foto-v1` con copertine e foto del viaggio aperto, `tiles-v1` con le tessere già viste (OpenStreetMap vieta di scaricarle in blocco).
-- Nomi in IndexedDB `viaggi/kv`: `k, me, join, trips, state:<viaggio>, strada:<punti>, meteo:<luogo,data>`.
+- Nomi in IndexedDB `viaggi/kv`: `k, me, join, trips, state:<viaggio>, bozza:<viaggio>, mappa:<punti>, strada:<punti>, meteo:<luogo,data>`.
 
 ## Servizi esterni (senza chiavi)
 - Tessere OpenStreetMap (attribuzione obbligatoria), percorsi `router.project-osrm.org`, meteo Open-Meteo.
