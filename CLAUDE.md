@@ -37,6 +37,7 @@ Serve sia per pianificare (computer) sia come guida in viaggio (telefono).
 
 ## App e funzionamento senza rete
 - PWA: `public/manifest.webmanifest`, icone in `public/icons/`, service worker in `src/sw.js`
+  (colonne di basalto: scena 3D per l'app, `favicon.svg` disegnata per la scheda del browser; un'icona nuova va salvata con un nome nuovo, così Android la aggiorna)
   (il plugin in `vite.config.js` lo scrive come `/sw.js` con l'elenco dei file da tenere offline; esiste solo nella build).
 - Lo store tiene l'ultimo stato in `localStorage` (`isl-state`); le modifiche fatte senza rete vanno in `isl-out` e partono al ritorno della rete.
 - Una lettura dello stato arrivata mentre si salva viene scartata e rifatta (`saving` in `store.jsx`): ogni nuova scrittura deve passare da lì.
