@@ -67,6 +67,8 @@ Serve sia per pianificare (computer) sia come guida in viaggio (telefono).
 - Finestre (`Sheet`, `Lightbox`): `useDialog` in `ui.jsx` gestisce focus, Tab ed Esc.
 - Movimento: solo per spiegare un cambiamento (strada che si traccia, finestre, spunte, barre), 120-320 ms, curva `--ease`. Con
   "riduci movimento" restano dissolvenze e colori. Le barre usano `scale`, non `width`. Nelle prove aspettare `document.getAnimations()`.
+- `Sky` in `Card.jsx`: le 24 ore del giorno come cielo (notte, crepuscolo, luce), calcolate con `sun.js`. Messaggi speciali solo per traguardi veri
+  (ultima cosa in valigia, ultima prenotazione), mai a ogni clic.
 - Evitare: maiuscoletto sulle etichette, schede tutte uguali con ombre, emoji come icone.
 
 ## Comandi

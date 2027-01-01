@@ -10,6 +10,7 @@ test.describe('ingresso', () => {
     await page.getByPlaceholder('parola-1234').fill('abc-1'); await page.getByPlaceholder(/^Come ti/).fill('Carla')
     await page.getByRole('button', { name: 'Entra' }).click()
     await expect(page.locator('.side-me')).toHaveText('Sei Carla')
+    await expect(page.locator('.toast')).toHaveText(/^Ciao Carla, mancano \d+ giorni$/)
     await expect.poll(() => item(server, 'info').members).toBe('Anna\nBruno\nCarla\nAmico 4')
   })
 })
@@ -40,6 +41,20 @@ test('una lettura lenta non annulla una spunta appena fatta', async ({ page, ser
   await expect.poll(reads).toBeGreaterThan(before)
   const tick = page.locator('.row .tick').first(); await tick.click()
   for (let i = 0; i < 20; i++) { await page.waitForTimeout(80); expect(await tick.isChecked()).toBe(true) }
+})
+
+test('ultima spunta: la valigia è pronta', async ({ page }) => {
+  await page.goto('/bagaglio')
+  const ticks = page.locator('.row .tick'), toast = page.locator('.toast')
+  await ticks.nth(0).check(); await expect(toast).toHaveText('Salvato')
+  await ticks.nth(1).check(); await expect(toast).toHaveText('Valigia pronta, non manca niente')
+  await ticks.nth(1).uncheck(); await expect(toast).toHaveText('Salvato')
+})
+
+test('cielo del giorno: il segno di adesso solo nel giorno di oggi', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2031-08-02T12:00:00Z')); await page.goto('/itinerario')
+  await expect(page.locator('.sky')).toHaveCount(3); await expect(page.locator('.sky i')).toHaveCount(1)
+  await expect(page.locator('.sky i')).toHaveAttribute('style', 'left: 50%;')
 })
 
 test('tastiera: finestra, focus ed Esc', async ({ page, server }) => {

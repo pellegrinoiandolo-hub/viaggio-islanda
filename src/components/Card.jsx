@@ -23,6 +23,21 @@ const Lines = ({ t, as = 'ul' }) => { const l = lines(t); if (!l.length) return 
 const Paras = ({ t, cls }) => lines(t).map((s, i) => <p key={i} className={cls}><Linkify text={s} /></p>)
 const More = ({ t, label = 'Approfondisci' }) => lines(t).length > 0 && <details className="more"><summary>{label}</summary><Paras t={t} /></details>
 
+const ALL = { pack: 'Valigia pronta, non manca niente', tasks: 'Tutto prenotato, si può partire' } // said once, when the last one is ticked
+
+/* The 24 hours of a day as its sky: night, twilight, light. The same times are written above it, so it is hidden from screen readers. */
+function Sky({ d, l }) {
+  const pc = (t) => (t.getUTCHours() + t.getUTCMinutes() / 60) / 24 * 100
+  const r = l.rise && pc(l.rise), s = l.set && pc(l.set)
+  if (!(r < s)) return null // the sun does not rise, or sets after midnight: the words say it better
+  const [a, b] = l.dark ? l.dark.map(pc) : [], N = 'var(--sky-night)', T = 'var(--sky-dusk)', G = 'var(--sky-gold)', D = 'var(--sky-day)'
+  const stops = [...(!l.dark ? [T + ' 0'] : a > b ? [N + ' 0', `${N} ${b}%`] : [T + ' 0', `${N} ${a}%`, `${N} ${b}%`]),
+    `${G} ${r}%`, `${D} ${r + 6}%`, `${D} ${s - 6}%`, `${G} ${s}%`, ...(a > b ? [`${N} ${a}%`] : [T + ' 100%'])]
+  const now = new Date()
+  return <div className="sky" aria-hidden="true"><div style={{ background: `linear-gradient(90deg, ${stops})` }}>{d.date === now.toISOString().slice(0, 10) && <i style={{ left: pc(now) + '%' }} />}</div>
+    <p>{[0, 6, 12, 18, 24].map((h) => <span key={h}>{h}</span>)}</p></div>
+}
+
 /* Number and title of a day; the disc is the one used on the map. */
 export function DayHead({ d, i, as: H = 'h3' }) {
   return <div className="day-head"><span className="day-n" aria-hidden="true">{i + 1}</span><div>
@@ -38,6 +53,7 @@ export function DayBody({ d, i, as }) {
     <div className="chips"><Chip k="Notte" v={d.base} /><Chip k="Guida" v={d.drive} /></div>
     {l && <p className="sun"><span>Alba <b>{hm(l.rise)}</b></span><span>Tramonto <b>{hm(l.set)}</b></span><span><b>{Math.floor(l.hours)} h {String(Math.round(l.hours % 1 * 60)).padStart(2, '0')}</b> di luce</span>
       <Link to="/aurora">{l.dark ? 'Buio dalle ' + hm(l.dark[0]) + ' alle ' + hm(l.dark[1]) : 'Niente buio, cielo chiaro tutta notte'}</Link></p>}
+    {l && <Sky d={d} l={l} />}
     <Lines t={d.stops} as="ol" />
     <Paras t={d.notes} cls="note" />
     <div className="links">{r && <a href={r} target="_blank" rel="noopener noreferrer">Percorso su Google Maps</a>}{d.base && <a href={gq(d.base + ', Iceland')} target="_blank" rel="noopener noreferrer">Dove si dorme</a>}</div>
@@ -106,7 +122,7 @@ export default function Card({ col, d, i, highlight }) {
   </div>
 
   if (s.rows) return <div id={d.id} className={'row' + (dim ? ' dim' : '') + (highlight ? ' hit' : '')}>
-    {'done' in Object.fromEntries(s.f.map((x) => [x[0], 1])) && <input type="checkbox" className="tick" checked={!!d.done} aria-label="Fatto" onChange={(e) => t.put(col, d.id, { done: e.target.checked })} />}
+    {'done' in Object.fromEntries(s.f.map((x) => [x[0], 1])) && <input type="checkbox" className="tick" checked={!!d.done} aria-label="Fatto" onChange={(e) => t.put(col, d.id, { done: e.target.checked }, undefined, e.target.checked && t.byCol[col].every((x) => x.done || x.id === d.id) ? ALL[col] : undefined)} />}
     <Body col={col} d={d} i={i} members={t.members} rate={t.rate} places={places} />
     {col === 'costs' && ph.length > 0 && <button className="receipt" onClick={() => setLb(0)} aria-label={'Scontrino di ' + (d.desc || 'questa spesa')}><img src={photoUrl(ph[0].path)} alt="" loading="lazy" /></button>}
     {tools}{edit && <Editor col={col} d={d} onClose={() => setEdit(false)} />}

@@ -3,6 +3,7 @@ export const safeUrl = (u) => (/^https:\/\//i.test(u || '') ? u : '')
 export const gq = (q) => 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(q)
 export const ymd = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0')
 export const today = () => ymd(new Date())
+export const daysTo = (s) => s ? Math.round((new Date(s + 'T12:00') - new Date(today() + 'T12:00')) / 864e5) : null
 export const fdate = (s, o = { weekday: 'short', day: 'numeric', month: 'short' }) =>
   s ? new Date(s + 'T12:00').toLocaleDateString('it-IT', o) : ''
 export const dayNum = (s) => { const m = String(s || '').match(/\d+/); return m ? +m[0] : 99 }
