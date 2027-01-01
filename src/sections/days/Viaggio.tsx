@@ -50,7 +50,7 @@ export function Viaggio() {
         <div className="poster" data-open={d.n === open ? '' : undefined} data-photo={d.cover ? '' : undefined}>
           <Img src={d.cover} lazy={Math.abs(d.n - open) > 4} />
           <button type="button" aria-current={d.n === open ? 'true' : undefined} onClick={() => set('g', String(d.n))}><span className="sr">Giorno </span><b>{d.n}</b> <span className={d.n === open ? 'sr' : 'name'}>{str(d.title)}</span></button>
-          {d.n === open && <div className="title"><h1 data-long={str(d.title).length > 28 ? '' : undefined}>{str(d.title) || 'Giorno ' + d.n}</h1>
+          {d.n === open && <div className="title"><h1 data-size={str(d.title).length > 40 ? 's' : str(d.title).length > 22 ? 'm' : undefined}>{str(d.title) || 'Giorno ' + d.n}</h1>
             <p>{[upper(fdate(d.date)), str(d.base) && 'notte a ' + str(d.base)].filter(Boolean).join(', ')}</p></div>}
         </div>
         {!wide && d.n === open && detail}

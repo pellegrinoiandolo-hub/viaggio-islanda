@@ -68,6 +68,7 @@ for (const w of [390, 820, 1280]) test(`nome lunghissimo e giorno senza foto a $
   await expect(h1).toHaveText(LONG)
   for (const el of [h1, stops(page).nth(2)]) expect(await el.evaluate((e) => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(1)
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0)
+  if (w >= 820) { const n = (await posters(page).nth(1).locator('b').boundingBox())!; expect(n.y, 'il numero non esce dal manifesto').toBeGreaterThanOrEqual(0) }
   await go(page, '?g=3')
   await expect(page.getByText('Nessun luogo per questo giorno')).toBeVisible()
   await expect(page.getByText('Pieno di benzina')).toBeVisible()
