@@ -1,0 +1,22 @@
+export const str = (v: unknown) => (v == null ? '' : String(v)).trim()
+export const lines = (v: unknown) => str(v).split('\n').map((s) => s.trim()).filter(Boolean)
+export const safeUrl = (v: unknown) => (/^https:\/\//i.test(str(v)) ? str(v) : '')
+export const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7)
+export const ymd = (d: Date) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0')
+export const today = () => ymd(new Date())
+export const isDate = (v: unknown): v is string => /^\d{4}-\d{2}-\d{2}$/.test(str(v)) && !isNaN(+new Date(str(v) + 'T12:00'))
+export const fdate = (s: unknown, o: Intl.DateTimeFormatOptions = { weekday: 'long', day: 'numeric', month: 'long' }) => (isDate(s) ? new Date(s + 'T12:00').toLocaleDateString('it-IT', o) : '')
+export const upper = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
+/* "Giorno 4" e "4" sono lo stesso giorno; senza un numero, nessun giorno. */
+export const dayNum = (v: unknown) => { const m = str(v).match(/\d+/); return m ? +m[0] : 0 }
+/* Le coordinate possono essere testo, vuote o mancare: 0 non è un valore che qualcuno ha scritto. */
+export const point = (i: { [f: string]: unknown }): [number, number] | null => {
+  const a = str(i.lat), b = str(i.lon)
+  return a && b && isFinite(+a) && isFinite(+b) ? [+a, +b] : null
+}
+export const goTo = ([a, b]: [number, number]) => `https://www.google.com/maps/dir/?api=1&destination=${a},${b}`
+export const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches
+export async function sha256(s: string) {
+  const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s))
+  return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('')
+}

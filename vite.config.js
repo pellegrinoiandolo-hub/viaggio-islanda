@@ -3,14 +3,14 @@ import react from '@vitejs/plugin-react'
 import { readFileSync, readdirSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 
-/* Writes /sw.js with the list of every built file and bundled image, so the whole app is available offline. */
+/* Writes /sw.js with the list of every built file, so the app opens offline; photos are kept per trip by src/core/photos.ts. */
 function serviceWorker() {
   return {
     name: 'service-worker',
     apply: 'build',
     generateBundle(_, bundle) {
-      const pub = ['favicon.svg', 'manifest.webmanifest', ...['img', 'icons'].flatMap((d) => readdirSync('public/' + d).map((f) => d + '/' + f))]
-      const files = [...Object.keys(bundle).filter((f) => f !== 'index.html' && !/(cyrillic|greek|vietnamese).*\.woff2$/.test(f)), ...pub].map((f) => '/' + f) // fonts: Latin only (Icelandic included)
+      const pub = ['favicon.svg', 'manifest.webmanifest', ...readdirSync('public/icons').map((f) => 'icons/' + f)]
+      const files = [...Object.keys(bundle).filter((f) => f !== 'index.html' && !/(cyrillic|greek|vietnamese|-extra-).*\.woff2$/.test(f)), ...pub].map((f) => '/' + f) // fonts: Latin only (Icelandic included)
       const h = createHash('sha256').update(files.join()).update(readFileSync('src/sw.js'))
       for (const f of pub) h.update(readFileSync('public/' + f)) // a replaced photo or icon must reach installed apps
       const version = h.digest('hex').slice(0, 10)

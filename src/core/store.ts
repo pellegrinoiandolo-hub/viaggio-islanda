@@ -1,0 +1,191 @@
+import { useMemo, useSyncExternalStore } from 'react'
+import { kv, outbox } from './kv'
+import { forget, takeover } from './legacy'
+import { keepPhotos } from './photos'
+import { keyFor, rpc, sb } from './remote'
+import type { Box, Item, Row, Trip } from './types'
+import { isDate, lines, sha256, str, uid } from './util'
+
+/* Lo stato dell'app, fuori da React. Regole: ogni modifica si vede subito e passa dalla coda; la coda parte in ordine e prima
+   di ogni lettura; una lettura cominciata prima di una modifica si butta. */
+type State = {
+  status: 'boot' | 'locked' | 'loading' | 'ready' | 'error'
+  k: string; me: string; trips: Trip[]
+  trip: string; box: Box | null; syncedAt: number; missing: boolean
+  offline: boolean; pending: number; toast: { text: string; undo?: () => void } | null
+}
+let S: State = { status: 'boot', k: '', me: '', trips: [], trip: '', box: null, syncedAt: 0, missing: false, offline: false, pending: 0, toast: null }
+const subs = new Set<() => void>()
+const set = (p: Partial<State>) => { S = { ...S, ...p }; subs.forEach((f) => f()) }
+const subscribe = (f: () => void) => { subs.add(f); return () => { subs.delete(f) } }
+export const useStore = () => useSyncExternalStore(subscribe, () => S)
+
+let writes = 0, busy = 0, join = '', hide = 0, chan: ReturnType<typeof sb.channel> | null = null
+const ping = () => { chan?.send({ type: 'broadcast', event: 'changed', payload: {} }) }
+export function say(text: string, undo?: () => void) {
+  set({ toast: { text, undo } }); clearTimeout(hide)
+  hide = window.setTimeout(() => set({ toast: null }), undo ? 8000 : 3500)
+}
+
+const toTrip = (id: string, d: Record<string, unknown>): Trip => ({ id, name: str(d.name) || id, start: isDate(d.start) ? d.start : undefined, end: isDate(d.end) ? d.end : undefined,
+  members: lines(d.members), pack: str(d.pack) || undefined, archived: !!d.archived })
+const save = () => { if (S.trip && S.box) kv.set('state:' + S.trip, { box: S.box, at: S.syncedAt }) }
+
+/* ---- invio ---- */
+let flushing: Promise<boolean> | null = null
+/* true: niente più in attesa. Con due schede aperte ne invia una sola alla volta. */
+function flush() {
+  const job = async () => {
+    let sent = 0
+    const was = S.offline
+    for (;;) {
+      const [c] = await outbox.all()
+      if (!c) break
+      const r = await rpc(c.fn, { k: S.k, ...c.args })
+      if (r.denied) { lockOut(); return false }
+      if (r.later) { set({ pending: (await outbox.all()).length, offline: true }); return false }
+      await outbox.del(c.key)
+      if (r.error) { say('Una modifica non è stata salvata: ' + r.error); queueMicrotask(refresh) }
+      sent++
+    }
+    set({ pending: 0 })
+    if (sent) { ping(); if (was && !S.toast) say('Modifiche inviate') }
+    return true
+  }
+  return (flushing ||= (navigator.locks ? navigator.locks.request('viaggi-coda', job) : job()).finally(() => { flushing = null }) as Promise<boolean>)
+}
+
+/* ---- lettura ---- */
+let reading: Promise<void> | null = null, again = false
+export function refresh(): Promise<void> {
+  if (reading) { again = true; return reading }
+  return (reading = (async () => { do { again = false; await read() } while (again) })().finally(() => { reading = null }))
+}
+async function read() {
+  if (!S.k) return
+  const fail = () => set({ offline: true, status: S.status === 'loading' && !S.trips.length ? 'error' : S.status })
+  if (!(await flush())) return S.k ? fail() : undefined
+  const at = writes, trip = S.trip
+  const [ts, st] = await Promise.all([rpc('trips', { k: S.k }), trip ? rpc('trip_state', { k: S.k, p_trip: trip }) : null])
+  if (ts.denied || st?.denied) return lockOut()
+  if (ts.error || st?.error) return fail()
+  if (busy || writes !== at || S.trip !== trip) { again = true; return }
+  const trips = (ts.data as { trip: string; data: Record<string, unknown> }[]).map((t) => toTrip(t.trip, t.data))
+  set({ trips, status: 'ready', offline: false, syncedAt: Date.now(), ...(st && { box: st.data as Box, missing: !trips.some((t) => t.id === trip) }) })
+  kv.set('trips', trips); save(); forget()
+  if (st && import.meta.env.PROD) keepPhotos(st.data)
+  if (join && trip && !S.missing) {
+    const r = await rpc('trip_join', { k: S.k, p_trip: trip, p_name: join })
+    if (r.later) return
+    if (r.error) say('Nome non aggiunto ai partecipanti: ' + r.error)
+    else { setMe(r.data || join); ping(); again = true }
+    join = ''; kv.set('join', null)
+  }
+}
+
+/* ---- accesso ---- */
+function lockOut() {
+  if (chan) { sb.removeChannel(chan); chan = null }
+  forget(true); kv.clear()
+  set({ status: 'locked', k: '', trips: [], trip: '', box: null })
+}
+export const lock = lockOut // le modifiche in attesa restano nella coda e partono al prossimo ingresso
+export function setMe(me: string) { set({ me }); kv.set('me', me) }
+
+async function start(k: string) {
+  set({ k, me: (await kv.get<string>('me')) || '', trips: (await kv.get<Trip[]>('trips')) || [], pending: (await outbox.all()).length })
+  join = (await kv.get<string>('join')) || ''
+  set({ status: S.trips.length ? 'ready' : 'loading' })
+  refresh()
+  chan = sb.channel('trip-' + (await sha256('chan|' + k)).slice(0, 24)).on('broadcast', { event: 'changed' }, () => { refresh() }).subscribe()
+}
+export async function unlock(code: string, name: string): Promise<'ok' | 'wrong' | 'offline'> {
+  const k = await keyFor(code), r = await rpc('check_code', { k })
+  if (r.error) return 'offline'
+  if (!r.data) return 'wrong'
+  await kv.set('k', k)
+  if (name.trim()) { await kv.set('me', name.trim()); await kv.set('join', name.trim()) }
+  await start(k)
+  return 'ok'
+}
+export async function boot() {
+  await takeover()
+  const k = await kv.get<string>('k')
+  if (k) start(k); else set({ status: 'locked' })
+  const wake = () => { if (document.visibilityState === 'visible') refresh() }
+  document.addEventListener('visibilitychange', wake); addEventListener('online', wake); addEventListener('offline', () => set({ offline: true }))
+  setInterval(wake, 30000)
+  navigator.storage?.persist?.().catch(() => {}) // chiede al telefono di non buttare i dati quando serve spazio
+}
+
+export async function openTrip(id: string) {
+  if (S.trip === id) return
+  set({ trip: id, box: null, missing: false })
+  const c = await kv.get<{ box: Box; at: number }>('state:' + id)
+  if (S.trip === id && !S.box && c) set({ box: c.box, syncedAt: c.at })
+  refresh()
+}
+
+/* ---- modifiche ---- */
+async function write(fn: string, args: object, change: (b: Box) => Box) {
+  const full = { p_trip: S.trip, ...args }
+  writes++; busy++
+  try {
+    if (S.box) set({ box: change(S.box) })
+    if (await outbox.add(fn, full)) { set({ pending: S.pending + 1 }); save() }
+    else { // telefono pieno: o arriva subito al server, o non è salvata
+      const r = await rpc(fn, { k: S.k, ...full })
+      if (r.error) {
+        say('Memoria del telefono piena: modifica non salvata')
+        const c = await kv.get<{ box: Box }>('state:' + S.trip)
+        if (c) set({ box: c.box })
+        return false
+      }
+    }
+  } finally { busy--; writes++ }
+  flush().then((ok) => { if (!ok && S.k && !S.toast) say('Salvato sul telefono: lo invio appena torna la rete') })
+  return true
+}
+const swap = (b: Box, col: string, id: string, f: (r: Row | undefined) => Row | null): Box => {
+  const i = b.items.findIndex((r) => r.col === col && r.id === id), r = f(b.items[i])
+  return { ...b, items: r ? (i < 0 ? [...b.items, r] : b.items.map((x, j) => (j === i ? r : x))) : b.items.filter((_, j) => j !== i) }
+}
+const put = (col: string, id: string, patch: Record<string, unknown>, o?: number) =>
+  write('trip_put', { p_col: col, p_id: id, p_patch: patch, p_o: o ?? null }, (b) => swap(b, col, id, (r) => ({ col, id, o: o ?? r?.o ?? 0, data: { ...r?.data, ...patch } })))
+const vote = (col: string, item: string, member: string, on: boolean) =>
+  write('trip_vote', { p_col: col, p_item: item, p_member: member, p_on: on }, (b) => ({ ...b, votes: [...b.votes.filter((v) => !(v.col === col && v.item === item && v.member === member)), ...(on ? [{ col, item, member }] : [])] }))
+async function add(col: string, data: Record<string, unknown>) {
+  const id = uid(), o = Math.max(0, ...S.box!.items.filter((r) => r.col === col).map((r) => r.o)) + 1
+  return (await put(col, id, data, o)) ? id : null
+}
+async function del(col: string, id: string, quiet = false) {
+  const row = S.box?.items.find((r) => r.col === col && r.id === id), votes = S.box?.votes.filter((v) => v.col === col && v.item === id) || [], trip = S.trip
+  if (!row || !(await write('trip_del', { p_col: col, p_id: id }, (b) => ({ ...swap(b, col, id, () => null), votes: b.votes.filter((v) => !votes.includes(v)) }))) || quiet) return
+  say('Eliminato', () => { if (S.trip !== trip) return; put(col, id, row.data, row.o); votes.forEach((v) => vote(col, id, v.member, true)) })
+}
+/* Scambia di posto una voce con la sua vicina nell'elenco dato. */
+function move(col: string, list: Item[], id: string, step: 1 | -1) {
+  const i = list.findIndex((x) => x.id === id), a = list[i], b = list[i + step]
+  if (a && b) { put(col, a.id, {}, b.o); put(col, b.id, {}, a.o) }
+}
+
+const groups = new WeakMap<Row[], Map<string, Item[]>>()
+function byCol(rows: Row[]) {
+  let m = groups.get(rows)
+  if (!m) {
+    groups.set(rows, (m = new Map()))
+    for (const r of rows) m.set(r.col, [...(m.get(r.col) || []), { ...r.data, id: r.id, o: r.o }])
+    for (const l of m.values()) l.sort((a, b) => a.o - b.o)
+  }
+  return m
+}
+const EMPTY: Box = { items: [], votes: [], photos: [] }
+/* Il viaggio aperto. Si usa solo dentro le pagine di un viaggio. */
+export function useTrip() {
+  const s = useStore(), box = s.box || EMPTY
+  return useMemo(() => {
+    const m = byCol(box.items), info = m.get('trip')?.find((i) => i.id === 'info')
+    return { trip: info ? toTrip(s.trip, info) : s.trips.find((t) => t.id === s.trip) || toTrip(s.trip, {}),
+      col: (c: string) => m.get(c) || [], votes: box.votes, photos: box.photos, me: s.me, offline: s.offline, pending: s.pending, syncedAt: s.syncedAt, put, add, del, vote, move, say }
+  }, [box, s.trip, s.trips, s.me, s.offline, s.pending, s.syncedAt])
+}

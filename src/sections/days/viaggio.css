@@ -1,0 +1,30 @@
+.posters { display: grid; gap: 6px; padding: 0 12px }
+.poster { position: relative; isolation: isolate; overflow: hidden; height: 76px; border-radius: var(--r); background: var(--t); color: #fff; scroll-margin-top: 8px }
+.poster > img { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -2 }
+.poster[data-photo]::after { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, var(--t) 30%, color-mix(in srgb, var(--t) 72%, transparent) 62%, transparent) }
+.poster > button { width: 100%; height: 100%; display: flex; align-items: center; gap: 14px; padding: 0 16px } .poster > button:focus-visible { outline-offset: -5px; border-radius: var(--r) }
+.poster b { font-size: 42px; font-weight: 850; line-height: 1; min-width: 28px } .poster > button .name { font-size: 21px; font-weight: 700; line-height: 1.1; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden }
+.poster[data-open] { height: auto; min-height: 260px; display: flex; flex-direction: column; justify-content: flex-end; border-radius: var(--r) var(--r) 0 0 }
+.poster[data-open]::after { background: linear-gradient(#0b1c1380, transparent 30%, color-mix(in srgb, var(--t) 88%, transparent) 72%, var(--t)) }
+.poster[data-open] > button { height: 76px; flex: none } .poster[data-open] b { font-size: 56px; text-shadow: 0 2px 12px #0008 }
+.title { margin-top: auto; padding: 24px 16px 6px; display: grid; gap: 8px } .title h1 { font-size: 46px } .title h1[data-long] { font-size: 30px; line-height: 1.02 } .title p { font-weight: 600 }
+.detail { min-width: 0 } .posters .detail { margin-inline: -12px }
+.stage { display: grid; gap: 10px; padding-bottom: 18px; min-width: 0 } .bar { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; padding: 8px 20px 0 } .none { padding: 0 20px; max-width: 60ch }
+.posters .stage { margin-inline: 12px; background: var(--t); color: #fff; border-radius: 0 0 var(--r) var(--r) } .posters .bar { padding-inline: 16px } .posters .rail { padding-inline: 16px; scroll-padding: 16px } .posters .none { padding-inline: 16px }
+.posters .seg { background: #0000004d } .posters .seg [aria-pressed="true"] { background: var(--pop); color: var(--pop-ink) }
+@media (min-width: 820px) {
+  .posters { display: flex; gap: 0; padding: 0; overflow-x: auto; scrollbar-width: thin; scrollbar-color: var(--line) transparent; height: clamp(320px, 54dvh, 500px) }
+  .day { flex: 1 0 92px; min-width: 0; transition: flex-grow .28s var(--ease), flex-basis .28s var(--ease) } .day:has(> [data-open]) { flex: 4.4 0 360px }
+  .poster, .poster[data-open] { height: 100%; border-radius: 0; min-height: 0 }
+  .poster[data-photo]::after { background: linear-gradient(transparent 34%, var(--t) 92%) } .poster[data-open][data-photo]::after { background: linear-gradient(#0b1c1359, transparent 30%, color-mix(in srgb, var(--t) 70%, transparent) 72%, var(--t)) }
+  .poster > button { flex-direction: column; align-items: flex-start; justify-content: flex-end; gap: 8px; padding: 0 8px 16px 12px } .poster > button .name { font-size: 17px; min-height: 2.2em; -webkit-line-clamp: 4; hyphens: auto } .poster b { font-size: 54px }
+  .poster[data-open] > button { height: 96px; padding: 20px 28px 0; justify-content: flex-start } .poster[data-open] b { font-size: 72px }
+  .title { padding: 0 28px 24px; gap: 12px } .title h1 { font-size: clamp(54px, 5.6vw, 80px) } .title h1[data-long] { font-size: 36px } .title p { font-size: 21px }
+  .bar { padding: 18px 28px 0 } .none { padding-inline: 28px } .stage { padding-bottom: 0 }
+}
+.map { position: relative; height: 340px; margin-inline: 20px; border-radius: var(--r); overflow: hidden; background: #cfe3ea } .map > [role=region] { height: 100%; background: #cfe3ea; isolation: isolate; font: inherit } .posters .map { margin-inline: 12px }
+.map > .btn.quiet { position: absolute; right: 10px; top: 10px; background: #fff; color: #12301f; min-height: 44px } .map > p { position: absolute; left: 10px; bottom: 28px; right: 10px; width: fit-content; background: #fff; color: #12301f; padding: 6px 10px; border-radius: 8px; font-size: 15px }
+.map[data-big] { position: fixed; inset: 0; z-index: 35; height: auto; margin: 0; border-radius: 0 }
+@media (min-width: 820px) { .map { height: 420px; margin-inline: 28px } }
+.leaflet-container .pin { display: grid; place-items: center; border-radius: 50%; background: var(--t); color: #fff; border: 3px solid #fff; box-shadow: 0 2px 8px #0006; font-size: 18px; font-weight: 800 } .leaflet-container .pin.gem { background: var(--gem); padding: 0 }
+.leaflet-container .leaflet-bar a { width: 44px; height: 44px; line-height: 44px; color: #12301f; background: #fff }

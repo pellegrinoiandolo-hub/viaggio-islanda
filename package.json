@@ -1,26 +1,30 @@
 {
-  "name": "viaggio-islanda",
-  "version": "1.0.0",
+  "name": "viaggi",
+  "version": "2.0.0",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "check": "tsc --noEmit",
+    "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "test": "vite build && playwright test"
+    "test": "npm run build && playwright test"
   },
   "dependencies": {
-    "@fontsource-variable/archivo": "^5.3.1",
-    "@fontsource-variable/literata": "^5.3.1",
+    "@fontsource-variable/sofia-sans-semi-condensed": "^6.0.1",
     "@supabase/supabase-js": "^2.121.0",
     "leaflet": "^1.9.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "react-router-dom": "^7.18.8",
-    "write-excel-file": "^4.1.21"
+    "react-router-dom": "^7.18.8"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
     "@playwright/test": "1.63.0",
+    "@types/leaflet": "^1.9.23",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^5.2.0",
+    "typescript": "^7.1.2",
     "vite": "^7.3.8"
   },
   "private": true,

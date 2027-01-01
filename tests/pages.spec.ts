@@ -1,0 +1,36 @@
+import AxeBuilder from '@axe-core/playwright'
+import { expect, ISL, LONG, test } from './site'
+
+const PAGES = ['oggi', 'viaggio?g=2', 'viaggio?g=2&vista=mappa', 'luoghi', 'luoghi/places2', 'luoghi/places5', 'escursioni/hikes1', 'gruppo', 'boh']
+for (const theme of ['light', 'dark'] as const) for (const w of [320, 390, 820, 1280]) test(`ogni pagina si legge e non esce di lato: ${theme}, ${w} px`, async ({ page, server }) => {
+  server.trips[ISL]!.items[0]!.data.name = LONG
+  await page.setViewportSize({ width: w, height: 800 })
+  await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' })
+  for (const p of PAGES) {
+    await page.goto(`/${ISL}/${p}`)
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+    if (p.includes('mappa')) await expect(page.locator('.pin')).toHaveCount(4)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), p).toBeLessThanOrEqual(0)
+    const r = await new AxeBuilder({ page: page as any }).analyze()
+    expect.soft(r.violations.map((v) => `${p}: ${v.id} ${v.nodes.map((n) => n.target.join(' ')).slice(0, 3).join(' | ')}`)).toEqual([])
+  }
+  await page.goto(`/${ISL}/luoghi/places2`)
+  await page.getByRole('button', { name: 'Modifica', exact: true }).click()
+  await expect(page.getByRole('dialog')).toBeVisible()
+  await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished)))
+  expect((await new AxeBuilder({ page: page as any }).analyze()).violations.map((v) => v.id + ' ' + v.nodes[0]!.target)).toEqual([])
+})
+test.describe('durante il viaggio', () => {
+  test.use({ at: '2031-08-02T08:00:00Z' })
+  test('Oggi si legge nei due temi', async ({ page }) => {
+    for (const colorScheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' }); await page.goto(`/${ISL}/oggi`)
+      await expect(page.getByText('Pioggia debole')).toBeVisible()
+      expect((await new AxeBuilder({ page: page as any }).analyze()).violations.map((v) => v.id + ' ' + v.nodes[0]!.target)).toEqual([])
+    }
+  })
+})
+test.describe('ingresso', () => {
+  test.use({ inside: false })
+  test('si legge', async ({ page }) => { await page.goto('/'); await expect(page.getByRole('button', { name: 'Entra' })).toBeVisible(); expect((await new AxeBuilder({ page: page as any }).analyze()).violations.map((v) => v.id + ' ' + v.nodes[0]!.target)).toEqual([]) })
+})

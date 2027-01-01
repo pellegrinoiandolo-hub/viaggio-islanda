@@ -1,0 +1,74 @@
+import type { CSSProperties, ReactNode } from 'react'
+import { Link } from 'react-router-dom'
+import { Linkify } from '../../app/Linkify'
+import { Tile } from '../../app/Tile'
+import { coverOf, nextStop, plan, stopsOf, type Day } from '../../core/plan'
+import { useDayRoad } from '../../core/route'
+import { useTrip } from '../../core/store'
+import type { Item } from '../../core/types'
+import { daysTo, phase, span } from '../../core/time'
+import { fdate, goTo, lines, point, str, today, upper } from '../../core/util'
+import { useWeather } from '../../core/weather'
+import { Button } from '../../ui/Button'
+import { Icon } from '../../ui/Icon'
+import { Img } from '../../ui/Img'
+import { facts } from '../days/Showcase'
+import './today.css'
+
+const Poster = ({ cover, color, title, children, sos }: { cover?: string; color?: string; title: string; children?: ReactNode; sos?: boolean }) =>
+  <section className="hero now on-photo" data-photo={cover ? '' : undefined} style={{ '--t': color } as CSSProperties}><Img src={cover} />
+    {sos && <a className="sos" href="tel:112"><Icon name="phone" size={18} />Emergenza 112</a>}
+    <div><h1>{title}</h1>{children}</div></section>
+
+export function Today() {
+  const t = useTrip(), now = today(), days = plan(t.col('days'), t.col('places'), t.photos), p = phase(t.trip, days, now), { start, end } = span(t.trip, days)
+  if (p === 'during') {
+    const d = days.find((x) => x.date === now) ?? days.filter((x) => str(x.date) < now && x.date).at(-1) ?? days[0]
+    if (d) return <During days={days} d={d} now={now} />
+  }
+  const first = days[0], n = start ? daysTo(start, now) : 0
+  const dates = start && end ? `${fdate(start, { day: 'numeric', month: 'long' })} – ${fdate(end, { day: 'numeric', month: 'long', year: 'numeric' })}` : ''
+  const title = p === 'before' ? (n === 1 ? 'Si parte domani' : `Mancano ${n} giorni`) : p === 'after' ? 'Bentornati' : t.trip.name
+  return <>
+    <Poster cover={first?.cover} color={first?.color} title={title} sos={p === 'during'}>{dates && <p>{p === 'during' ? dates : `${t.trip.name}, ${dates}`}</p>}
+      <div className="row"><Link className="btn photo" to="../viaggio?g=1">{p === 'after' ? 'Rivedi il viaggio' : 'Guarda il viaggio'}</Link></div></Poster>
+    <div className="body">{p === 'before' && <Todo />}{p === 'undated' && <p className="mu">Il viaggio non ha ancora le date. Scrivile nei giorni: qui comparirà quanto manca alla partenza.</p>}
+      {p !== 'after' && first && <section><h2>Si comincia da qui</h2><ul className="links"><li><Link to="../viaggio?g=1"><Icon name="route" /><b>{str(first.title) || 'Giorno 1'}</b><span>{fdate(first.date)}</span></Link></li></ul></section>}</div>
+  </>
+}
+
+function Todo() {
+  const { col, put, say } = useTrip(), due = (x: Item) => str(x.due) || '9'
+  const open = col('tasks').filter((x) => !x.done).sort((a, b) => due(a).localeCompare(due(b)) || a.o - b.o)
+  if (!open.length) return null
+  return <section><h2>Da sistemare prima di partire</h2>
+    <ul className="todo" aria-label="Da sistemare">{open.slice(0, 3).map((x) => <li key={x.id}><label><input type="checkbox" checked={false} onChange={() => { put('tasks', x.id, { done: true }); say('Segnato come fatto', () => put('tasks', x.id, { done: false })) }} />
+      <b>{str(x.text)}</b>{str(x.due) && <span>entro {fdate(x.due, { day: 'numeric', month: 'long' })}</span>}</label></li>)}</ul>
+    {open.length > 3 && <p className="mu">{open.length - 3 === 1 ? 'Ne resta un\'altra.' : `Ne restano altre ${open.length - 3}.`}</p>}</section>
+}
+
+function During({ days, d, now }: { days: Day[]; d: Day; now: string }) {
+  const { col, photos, put, say } = useTrip(), { stops } = useDayRoad(days, d.n, col('places')), next = nextStop(stops), at = next && point(next)
+  const w = useWeather([next, ...stops].map((s) => s && point(s)).find(Boolean) || null, now), rest = stops.filter((s) => s !== next && !s.seen)
+  const tomorrow = days[d.n], soon = (tomorrow && stopsOf(tomorrow, col('places')).map(point).find(Boolean)) || null
+  useWeather(soon, str(tomorrow?.date)) // scaricato adesso: domattina potrebbe non esserci rete
+  const mark = (on: boolean) => put('places', next!.id, { seen: on }), old = w && Date.now() - w.at > 36e5
+  return <>
+    {next ? <Poster sos cover={coverOf('places', next, photos) ?? d.cover} color={d.color} title={str(next.name)}><p>{facts(next) || 'Giorno ' + d.n}</p>
+      <div className="row">{at && <a className="btn photo" href={goTo(at)} target="_blank" rel="noopener noreferrer"><Icon name="navigation" size={20} />Portami lì</a>}
+        <Button kind="ghost" onClick={() => { mark(true); say('Segnato come visto', () => mark(false)) }}><Icon name="check" size={20} />Fatto</Button>
+        <Link className="btn ghost" to={'../luoghi/' + next.id}>Scheda</Link></div></Poster>
+      : <Poster sos cover={d.cover} color={d.color} title={stops.length && str(d.base) ? 'Stanotte a ' + str(d.base) : str(d.title) || 'Giorno ' + d.n}><p>{stops.length ? 'Per oggi avete visto tutto.' : upper(fdate(d.date))}</p>
+        <div className="row"><Link className="btn photo" to={'../viaggio?g=' + d.n}>Apri il giorno {d.n}</Link></div></Poster>}
+    {rest.length > 0 && <section className="strip"><h2>Poi, oggi</h2><ul className="rail small">{rest.map((s) => <li key={s.id}><Tile to={'../luoghi/' + s.id} name={str(s.name)} sub={facts(s)} cover={coverOf('places', s, photos)} color={d.color} /></li>)}</ul></section>}
+    <div className="body cols">
+      <div className="text">{lines(d.stops).length > 0 && <section><h2>Programma del giorno {d.n}</h2><ul className="dots">{lines(d.stops).map((x, i) => <li key={i}><Linkify text={x} /></li>)}</ul></section>}
+        {lines(d.notes).length > 0 && <section><h2>Note</h2>{lines(d.notes).map((x, i) => <p key={i}><Linkify text={x} /></p>)}</section>}</div>
+      <aside>{w && <section className="wx"><h2>Meteo</h2><p><b>{w.sky}</b>, {Math.round(w.hi)}° di giorno e {Math.round(w.lo)}° di notte</p>
+        <p>Vento {Math.round(w.wind)} m/s, raffiche {Math.round(w.gust)} m/s{w.rain >= 0.1 && `. Pioggia ${w.rain.toFixed(1).replace('.', ',')} mm`}</p>
+        {w.gust >= 20 && <p className="warn">Raffiche forti: tenete le portiere dell'auto ed evitate i sentieri esposti.</p>}
+        <p className="mu">{old && `Letto ${new Date(w.at).toLocaleString('it-IT', { weekday: 'long', hour: '2-digit', minute: '2-digit' })}. `}Fonte Open-Meteo</p></section>}
+        {str(d.base) && next && <dl><div><dt>Stanotte</dt><dd>{str(d.base)}</dd></div></dl>}</aside>
+    </div>
+  </>
+}

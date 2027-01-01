@@ -1,0 +1,13 @@
+/* Ogni colore qui è controllato da tests/colors.spec.ts. Il tema lo mette ui/theme.ts su <html data-theme>. */
+:root {
+  --bg: #ffffff; --ink: #12301f; --mu: #48604f; --side: #e6efdf; --field: #f1f6ed; --line: #d3decd;
+  --go: #1f4a33; --go-ink: #ffffff; --bad: #a3281f; --gem: #f3d77a; --gem-ink: #4a3500;
+  --pop: #d9f2b4; --pop-ink: #12301f; --tile: #1b6c86;
+  --ease: cubic-bezier(.2, .8, .2, 1); --r: 14px; --safe: env(safe-area-inset-bottom, 0px);
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  --bg: #10261a; --ink: #ffffff; --mu: #bdd3c3; --side: #0b1c13; --field: #1a3625; --line: #2f4a3a;
+  --go: #d9f2b4; --go-ink: #12301f; --bad: #ffb4a6;
+  color-scheme: dark;
+}
