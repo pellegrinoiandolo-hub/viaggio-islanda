@@ -79,5 +79,6 @@ Serve sia per pianificare (computer) sia come guida in viaggio (telefono).
 - `npm install`, `npm run dev`, `npm run build`.
 - `npm test`: costruisce il sito e lancia tutte le prove in `tests/` (Playwright). `npx playwright test -g mappa` ne lancia una parte sull'ultima build.
   Sul proprio computer serve una volta `npx playwright install chromium`.
+  Su ogni pull request le lancia GitHub (`.github/workflows/prove.yml`).
 - Le prove usano un server finto e dati inventati (`tests/site.js`): non toccano mai il database vero. Il repository è pubblico:
   non metterci dati reali del viaggio, nemmeno nelle prove.
