@@ -150,13 +150,13 @@ test('pronti a partire: scarica, conta la mappa già vista e avvisa quando i dat
   await expect(row('App e foto')).toContainText('Pronto'); await expect(row('Meteo')).toContainText('0 giorni su 3')
   await page.evaluate(async () => { await navigator.serviceWorker.ready; if (!navigator.serviceWorker.controller) await new Promise((z) => navigator.serviceWorker.addEventListener('controllerchange', z, { once: true })) })
   await page.getByRole('button', { name: 'Scarica quello che manca' }).click()
-  await expect(head).toHaveText('Manca una cosa'); await expect(row('Meteo')).toContainText('3 giorni su 3'); await expect(row('Foto del gruppo')).toContainText('1 su 1')
+  await expect(head).toHaveText('Manca una cosa'); await expect(row('Meteo')).toContainText('3 giorni su 3'); await expect(row('Nuvole')).toContainText('3 notti su 3'); await expect(row('Foto del gruppo')).toContainText('1 su 1')
   await expect(row('Mappa')).toContainText('giorni 1, 2, 3'); await expect(row('Mappa').getByRole('link')).toHaveAttribute('href', '/mappa?g=1')
   await page.evaluate(async () => { const c = await caches.open('tiles-v1') // the tiles of the three stops, as the map would leave them
     for (const u of ['9/224/136', '9/228/138']) await c.put(`https://tile.openstreetmap.org/${u}.png`, new Response('x')) })
   await page.reload(); await expect(head).toHaveText('Tutto pronto anche senza rete'); await expect(page.getByRole('button', { name: /Scarica/ })).toHaveCount(0)
   server.down = true; await context.setOffline(true); await page.clock.setFixedTime(new Date('2031-08-02T07:00:00Z')); await page.goto('/pronti', { waitUntil: 'domcontentloaded' })
-  await expect(head).toHaveText('Mancano 3 cose'); await expect(row('Strade')).toContainText('Manca'); await expect(page.getByRole('button', { name: /Scarica/ })).toBeDisabled()
+  await expect(head).toHaveText('Mancano 4 cose'); await expect(row('Strade')).toContainText('Manca'); await expect(page.getByRole('button', { name: /Scarica/ })).toBeDisabled()
 })
 
 test('strade: chiuse, stati sconosciuti, ricerca e dati vecchi senza rete', async ({ page, context }) => {
@@ -206,6 +206,14 @@ test.describe('aurora', () => {
     server.now = '2031-09-20T01:00:00Z'
     await page.clock.setFixedTime(new Date(server.now)); await page.goto('/aurora')
     await expect(page.locator('.aur-night .kicker')).toHaveText(['Stanotte', /20/, /21/])
+  })
+  test('nuvole di tutte le tappe, leggibili anche senza rete', async ({ page, context, server }) => {
+    server.state.items.filter((x) => x.col === 'days').forEach((x, i) => { x.data.date = '2031-09-2' + i })
+    server.now = '2031-09-20T20:00:00Z'; await page.clock.setFixedTime(new Date(server.now)); await page.goto('/aurora')
+    const col = page.locator('.aur-t td[data-l="Nuvole"]'), cards = page.locator('.aur-night')
+    await expect(col).toHaveText(['20%', '50%', /%/]); await expect(cards.nth(1)).toContainText('50%'); await expect(cards.nth(1)).toContainText('Possibile')
+    await context.route(/open-meteo/, (r) => r.abort()); await page.clock.setFixedTime(new Date('2031-09-21T20:00:00Z')); await page.reload()
+    await expect(col).toHaveText(['—', '50%', /%/]); await expect(cards.first()).toContainText('50%'); await expect(page.getByText(/Nuvole scaricate sabato 20 settembre/)).toBeVisible()
   })
   test('la colonna Notte compare solo se le notti sono diverse', async ({ page, server }) => {
     server.state.items.filter((x) => x.col === 'days').forEach((x, i) => { x.data.date = '2031-08-1' + i })

@@ -57,8 +57,9 @@ async function fake(ctx, server) {
   await ctx.route(/api\.open-meteo\.com/, (r) => {
     const q = new URL(r.request().url()).searchParams
     if (q.has('hourly')) {
-      const day = Date.parse(server.now.slice(0, 10)), time = Array.from({ length: 96 }, (_, i) => new Date(day + i * 36e5).toISOString().slice(0, 16)), all = (n) => time.map(() => n)
-      return json(r, { hourly: { time, cloud_cover: all(20), cloud_cover_low: all(10), cloud_cover_high: all(20) } })
+      const day = Date.parse(server.now.slice(0, 10)), time = Array.from({ length: q.get('forecast_days') * 24 }, (_, i) => new Date(day + i * 36e5).toISOString().slice(0, 16))
+      const list = q.get('latitude').split(',').map((_, i) => ({ hourly: { time, cloud_cover: time.map(() => 20 + i * 30) } })) // every further stop is cloudier
+      return json(r, list.length > 1 ? list : list[0])
     }
     const one = { daily: { weather_code: [61], temperature_2m_max: [12.4], temperature_2m_min: [6.1], precipitation_sum: [2], precipitation_probability_max: [40], wind_speed_10m_max: [8], wind_gusts_10m_max: [14] } }
     const n = q.get('latitude').split(',').length

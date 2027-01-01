@@ -56,7 +56,7 @@ Serve sia per pianificare (computer) sia come guida in viaggio (telefono).
   sono in `src/lib/roads.js`. Uno stato non in elenco mostra il testo inglese ufficiale e non va mai dato per libero. Il service worker non salva `/dati/`.
 - Meteo: Open-Meteo (`api.open-meteo.com`), salvato in `isl-meteo` per ogni giorno aperto e per il giorno dopo, scaricato in anticipo: senza rete resta leggibile.
 - Alba, tramonto e buio sono calcolati sul telefono (`src/lib/sun.js`, ora islandese = UTC) per i luoghi di ogni giorno.
-- Aurora (`/aurora`): indice Kp da NOAA (`services.swpc.noaa.gov`, salvato in `isl-kp`), nuvole ora per ora da Open-Meteo (`isl-cloud`),
+- Aurora (`/aurora`): indice Kp da NOAA (`services.swpc.noaa.gov`, salvato in `isl-kp`), nuvole ora per ora da Open-Meteo per tutte le notti del viaggio entro 15 giorni (`src/lib/clouds.js`, una sola richiesta, `isl-cloud`),
   immagine dell'ovale aurorale NOAA. Il file Kp di NOAA sta cambiando formato: il codice legge sia il vecchio sia il nuovo.
 - `vercel.json` ha una Content-Security-Policy: un servizio nuovo va aggiunto a `connect-src` (e `img-src` per le immagini), altrimenti il
   browser lo blocca. Le immagini tenute offline dal service worker servono in entrambi. Se cambia il progetto Supabase
