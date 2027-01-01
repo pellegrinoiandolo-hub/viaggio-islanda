@@ -1,0 +1,6 @@
+.costs { display: grid; gap: 24px; justify-items: start; max-width: 1000px } .costs > * { min-width: 0; max-width: 100% }
+.costs .two > section { align-content: start } .costs .two { display: grid; gap: 24px; width: 100% } .costs details { margin-top: 8px }
+.costs .warn { padding: 14px 16px } .costs .warn .dots li::before { background: currentColor } .costs .warn a { display: inline-block; min-height: 32px; font-weight: 700 }
+.moves { list-style: none; display: grid; gap: 4px; font-size: 21px; font-weight: 700 }
+.bars { list-style: none; display: grid; gap: 10px } .bars li { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px } .bars i { grid-column: 1 / -1; height: 8px; border-radius: 9px; background: var(--go) }
+@media (min-width: 820px) { .costs .two { grid-template-columns: 1fr 1fr; gap: 48px } }

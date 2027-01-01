@@ -16,7 +16,7 @@ import { TripList } from './TripMenu'
 const FIRST = 'islanda-2027' // gli indirizzi del sito 1.x parlavano solo di questo viaggio
 const OLD: Record<string, string> = { itinerario: 'viaggio', varianti: 'viaggio', mappa: 'viaggio?vista=mappa', luoghi: 'luoghi', escursioni: 'escursioni',
   alloggi: 'alloggi', prenotazioni: 'prenotazioni', bagaglio: 'bagaglio', acquisti: 'acquisti', pronti: 'prepara', impostazioni: 'oggi', altro: 'oggi',
-  spese: 'gruppo', idee: 'gruppo', diario: 'gruppo', foto: 'gruppo', guida: 'guida', contatti: 'guida', aurora: 'guida', strade: 'guida' }
+  spese: 'spese', idee: 'gruppo', diario: 'gruppo', foto: 'gruppo', guida: 'guida', contatti: 'guida', aurora: 'guida', strade: 'guida' }
 
 function Trip() {
   const { trip: id = '' } = useParams(), { hash } = useLocation(), s = useStore(), old = Object.hasOwn(OLD, id) ? OLD[id] : undefined

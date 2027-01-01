@@ -15,6 +15,7 @@ export function Shell() {
   useEffect(() => { document.title = [title, trip.name].filter(Boolean).join(' · ') }, [title, trip.name])
   useEffect(() => { // pagina nuova: si riparte dall'alto e chi usa un lettore di schermo la sente
     setMenu(false)
+    document.querySelector('.tabs [aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'center' })
     if (first.current === pathname) return
     first.current = ''; scrollTo(0, 0); main.current?.focus({ preventScroll: true })
   }, [pathname])

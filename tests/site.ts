@@ -6,7 +6,7 @@ type Vote = { col: string; item: string; member: string }
 export type Box = { items: Row[]; votes: Vote[]; photos: any[] }
 export type Server = {
   trips: Record<string, Box>; calls: { fn: string; [arg: string]: any }[]
-  down: boolean; fail: string; slow: number; lost: string; noRoad: boolean; weather: number
+  down: boolean; fail: string; slow: number; lost: string; noRoad: boolean; weather: number; files: string[]; upload: 'ok' | 'no' | 'once'
 }
 export const ISL = 'islanda-2027'
 
@@ -54,6 +54,9 @@ async function fake(ctx: BrowserContext, server: Server) {
     if (fn === 'check_code') return json(r, true)
     if (server.fail && (fn === server.fail || JSON.stringify(b).includes(server.fail))) return json(r, { code: '22000', message: 'valore non valido' }, 400)
     if (fn === 'trips') return json(r, Object.keys(server.trips).sort().flatMap((trip) => server.trips[trip]!.items.filter((i) => i.col === 'trip' && i.id === 'info').map((i) => ({ trip, data: i.data }))))
+    const all = Object.values(server.trips), pic = all.flatMap((t) => t.photos).find((p) => p.id === b.p_id)
+    if (fn === 'set_photo_cap') { if (pic) pic.cap = b.p_cap; return json(r, null) }
+    if (fn === 'del_photo') { for (const t of all) t.photos = t.photos.filter((p) => p !== pic); return json(r, pic?.path ?? null) }
     const old = ({ get_state: 'trip_state', put_item: 'trip_put', del_item: 'trip_del', set_vote: 'trip_vote', join_member: 'trip_join' } as Record<string, string>)[fn]
     const S = (server.trips[old ? ISL : b.p_trip] ||= { items: [], votes: [], photos: [] })
     fn = old || fn
@@ -69,6 +72,7 @@ async function fake(ctx: BrowserContext, server: Server) {
     }
     if (fn === 'trip_del') { S.items = S.items.filter((x) => !same(x)); S.votes = S.votes.filter((v) => !(v.col === b.p_col && v.item === b.p_id)) }
     if (fn === 'trip_vote') { S.votes = S.votes.filter((v) => !(v.col === b.p_col && v.item === b.p_item && v.member === b.p_member)); if (b.p_on) S.votes.push({ col: b.p_col, item: b.p_item, member: b.p_member }) }
+    if (fn === 'trip_photo') { const id = 'foto' + (S.photos.length + 1); S.photos.unshift({ id, path: b.p_path, col: b.p_col, item: b.p_item, label: b.p_label, by: b.p_by, cap: '', day: '2031-08-02' }); return json(r, id) }
     if (fn === 'trip_join') {
       const info = S.items.find((x) => x.id === 'info')!.data, names = info.members.split('\n')
       const known = names.find((n: string) => n.toLowerCase() === b.p_name.toLowerCase())
@@ -78,7 +82,16 @@ async function fake(ctx: BrowserContext, server: Server) {
     if (server.lost === fn) { server.lost = ''; return r.abort('connectionreset') } // salvato, ma la risposta si perde
     return json(r, null)
   })
-  await ctx.route(/storage\/v1/, (r) => (server.down ? r.abort() : r.fulfill({ path: 'public/img/p02.jpg', headers: cors })))
+  await ctx.route(/storage\/v1/, (r) => {
+    const q = r.request(), path = q.url().split('/object/photos/')[1]
+    if (server.down) return r.abort()
+    if (q.method() === 'OPTIONS') return r.fulfill({ status: 204, headers: { ...cors, 'access-control-allow-methods': '*' } })
+    if (q.method() === 'GET') return r.fulfill({ path: 'public/img/p02.jpg', headers: cors })
+    if (q.method() === 'DELETE') { const gone: string[] = q.postDataJSON().prefixes; server.files = server.files.filter((f) => !gone.includes(f)); return json(r, []) }
+    if (server.upload !== 'ok') { if (server.upload === 'once') server.upload = 'ok'; return r.abort('connectionreset') }
+    server.files.push(path!)
+    return json(r, { Key: path, Id: 'x' })
+  })
   await ctx.route(/router\.project-osrm\.org/, (r) => {
     if (server.down || server.noRoad) return r.abort()
     const pts = r.request().url().match(/driving\/([^?]+)/)![1]!.split(';').map((s) => s.split(',').map(Number))
@@ -97,7 +110,7 @@ export const KEY = '032e9660136cedf5d479863972fd4492f5b7f664a521ef35f1f57c0dcca8
 export const test = base.extend<{ inside: boolean; at: string; server: Server }>({
   inside: [true, { option: true }],
   at: ['', { option: true }],
-  server: async ({}, use) => { await use({ trips: { [ISL]: iceland() }, calls: [], down: false, fail: '', slow: 0, lost: '', noRoad: false, weather: 0 }) },
+  server: async ({}, use) => { await use({ trips: { [ISL]: iceland() }, calls: [], down: false, fail: '', slow: 0, lost: '', noRoad: false, weather: 0, files: [], upload: 'ok' }) },
   page: async ({ page, context, server, inside, at }, use) => {
     await fake(context, server)
     const errors: string[] = []
