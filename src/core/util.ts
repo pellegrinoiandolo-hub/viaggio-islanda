@@ -16,6 +16,13 @@ export const point = (i: { [f: string]: unknown }): [number, number] | null => {
   const a = str(i.lat), b = str(i.lon)
   return a && b && isFinite(+a) && isFinite(+b) ? [+a, +b] : null
 }
+/* Un numero scritto a mano: "12.500" e "1.250,00" hanno le migliaia, "12,5" e "12.5" i decimali. Nelle coordinate il punto è sempre un decimale. */
+export const parseNum = (v: string, coord = false) => {
+  let t = v.replace(/[\s€]/g, '')
+  if (!coord && /^-?\d{1,3}(\.\d{3})+(,\d+)?$/.test(t)) t = t.replaceAll('.', '')
+  else if (!coord && /^-?\d{1,3}(,\d{3})+\.\d+$/.test(t)) t = t.replaceAll(',', '')
+  return /^-?\d+([.,]\d+)?$/.test(t) ? Number(t.replace(',', '.')) : NaN
+}
 /* "1000", "12,50": i centesimi solo se ci sono. */
 export const money = (n: number) => { const d = Math.abs(n - Math.round(n)) < 0.005 ? 0 : 2; return n.toLocaleString('it-IT', { minimumFractionDigits: d, maximumFractionDigits: d }) }
 export const eur = (n: number) => money(n) + ' €'

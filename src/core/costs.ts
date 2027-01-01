@@ -3,12 +3,13 @@ import { eur, lines, money, str } from './util'
 
 type Group = Pick<Trip, 'members' | 'rate' | 'currency'>
 const num = (v: unknown) => { const n = Number(str(v).replace(',', '.')); return Number.isFinite(n) ? n : 0 }
+const known = (c: Item) => str(c.amount) !== '' && Number.isFinite(Number(str(c.amount).replace(',', '.')))
 /* In euro; null se la valuta non è quella del viaggio o manca il cambio. */
 export const inEur = (c: Item, { rate, currency }: Group): number | null => (!str(c.cur) || c.cur === 'EUR' ? num(c.amount) : c.cur === currency && rate ? num(c.amount) / rate : null)
 /* Com'è stata pagata: "12,50 €" o "3000 ISK". */
-export const price = (c: Item) => (!str(c.cur) || c.cur === 'EUR' ? eur(num(c.amount)) : money(num(c.amount)) + ' ' + str(c.cur))
+export const price = (c: Item) => (!known(c) ? 'senza importo' : !str(c.cur) || c.cur === 'EUR' ? eur(num(c.amount)) : money(num(c.amount)) + ' ' + str(c.cur))
 
-/* Totale, saldi e pagamenti che li pareggiano. `odd`: spese fuori dai saldi perché chi ha pagato, chi divide o la valuta non si riconosce:
+/* Totale, saldi e pagamenti che li pareggiano. `odd`: spese fuori dai saldi perché l'importo, chi ha pagato, chi divide o la valuta non si riconosce:
    dividerle lo stesso darebbe a qualcuno un conto sbagliato senza dirlo. */
 export function settle(costs: Item[], trip: Group) {
   const { members } = trip, paid: Record<string, number> = Object.fromEntries(members.map((m) => [m, 0])), owed = { ...paid }, odd: Item[] = []
@@ -16,8 +17,8 @@ export function settle(costs: Item[], trip: Group) {
   for (const c of costs) {
     const v = inEur(c, trip), named = lines(c.split), who = named.length ? named : members
     tot += v ?? 0
-    if (v === 0) continue
-    if (v === null || !members.includes(str(c.payer)) || !who.every((m) => members.includes(m))) { odd.push(c); continue }
+    if (known(c) && v === 0) continue
+    if (!known(c) || v === null || !members.includes(str(c.payer)) || !who.every((m) => members.includes(m))) { odd.push(c); continue }
     paid[str(c.payer)]! += v
     for (const m of who) owed[m]! += v / who.length
   }

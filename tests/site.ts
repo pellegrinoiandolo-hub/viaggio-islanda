@@ -126,3 +126,6 @@ export const test = base.extend<{ inside: boolean; at: string; server: Server }>
 export const enter = (page: Page) => page.addInitScript((k) => { if (!sessionStorage.getItem('dentro')) { sessionStorage.setItem('dentro', '1'); localStorage.setItem('isl-k', k); localStorage.setItem('isl-me', 'Anna') } }, KEY)
 export const sent = (server: Server, fn: string) => server.calls.filter((c) => c.fn === fn)
 export { expect }
+
+/* Una tessera finta: di norma le prove non ne ricevono. */
+export const tilesOn = (page: Page) => page.context().route(/tile\.openstreetmap\.org/, (r) => r.fulfill({ path: 'public/icons/basalto-192.png', contentType: 'image/png', headers: { 'access-control-allow-origin': '*' } }))

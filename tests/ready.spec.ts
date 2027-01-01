@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { expect, ISL, test } from './site'
+import { expect, ISL, test, tilesOn } from './site'
 
 const line = (page: Page, name: string) => page.getByRole('main').getByRole('listitem').filter({ has: page.getByText(name, { exact: true }) })
 const pic = { id: 'f1', path: 'cartella/1.jpg', col: '', item: '', label: '', by: 'Bruno', cap: '', day: '2031-08-01' }
@@ -8,7 +8,7 @@ const settled = async (page: Page) => { await page.goto(`/${ISL}/pronti`); await
 test.describe('la sera prima di partire', () => {
   test.use({ at: '2031-07-31T18:00:00Z' })
   test('dice cosa manca, lo scarica, e la mappa si riempie guardandola', async ({ page, server }) => {
-    server.trips[ISL]!.photos.push(pic)
+    server.trips[ISL]!.photos.push(pic); await tilesOn(page)
     await page.goto('/pronti'); await expect(page).toHaveURL(`/${ISL}/pronti`); await settled(page)
     await expect(line(page, 'Piano del viaggio')).toContainText('Pronto')
     await expect(line(page, 'Meteo')).toContainText('Manca'); await expect(line(page, 'Meteo')).toContainText('0 giorni su 2') // il terzo non ha luoghi
@@ -19,8 +19,7 @@ test.describe('la sera prima di partire', () => {
     expect(await page.evaluate(async () => (await (await caches.open('foto-v1')).keys()).some((r) => r.url.endsWith('cartella/1.jpg')))).toBe(true)
     await expect(page.getByRole('main')).toContainText('Manca una cosa')
     await expect(page.getByRole('button', { name: 'Scarica quello che manca' })).toHaveCount(0) // resta solo la mappa, che non si scarica
-    await page.evaluate(async () => { const c = await caches.open('tiles-v1'), t = (a: number, b: number, z: number) => { const r = a * Math.PI / 180, n = 2 ** z; return `https://tile.openstreetmap.org/${z}/${Math.floor((b + 180) / 360 * n)}/${Math.floor((1 - Math.asinh(Math.tan(r)) / Math.PI) / 2 * n)}.png` }
-      for (const [a, b] of [[64.14, -21.93], [63.61, -19.99], [63.53, -19.51], [63.42, -19.01]]) await c.put(t(a!, b!, 11), new Response('x')) })
+    for (const [g, pins] of [[1, 1], [2, 4]]) { await page.goto(`/${ISL}/viaggio?g=${g}&vista=mappa`); await expect(page.locator('.pin')).toHaveCount(pins!); await page.waitForLoadState('networkidle') }
     await settled(page)
     await expect(page.getByRole('main')).toContainText('Tutto pronto')
   })

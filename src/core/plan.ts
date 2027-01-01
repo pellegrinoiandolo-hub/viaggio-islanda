@@ -14,6 +14,9 @@ export const nextStop = (stops: Stop[]) => stops.find((s) => !s.seen)
 /* Il punto di cui guardare il meteo: la prossima tappa, o la prima che ha una posizione. */
 export const skyOf = (stops: Stop[]) => [nextStop(stops), ...stops].map((s) => s && point(s)).find(Boolean) || null
 
+/* Sotto questo nome DayMap segna le tessere viste aprendo la mappa di quei punti, e Pronti controlla che ci siano ancora. */
+export const mapKey = (spots: Item[]) => 'mappa:' + spots.map(point).filter(Boolean).join(';')
+
 /* Foto di una voce: quella del gruppo ("foto:percorso") o quella del sito ("img/file.jpg"). Si disegna con ui/Img. */
 export const coverOf = (col: string, i: Item, photos: Photo[] = []) => {
   const p = col !== 'costs' && photos.find((x) => x.col === col && x.item === i.id)

@@ -28,6 +28,7 @@ Prepara, Gruppo); Guida arriva con la tappa 3 e fino ad allora si usa dal sito 1
 
 - Spese: in euro o nella valuta del viaggio (`currency`, `rate`). Una spesa con valuta, importo o nome sconosciuto resta fuori dai saldi e sta in «Da sistemare» (`odd`). `split` vuoto = tutti.
 - Foto: ridotte a 1800 px, `col`+`item` dicono di cosa sono. Quelle di `costs` sono scontrini: mai in galleria, diario, copertine o copia automatica (`shared()`). Caricarle richiede la rete.
+- Importi: `parseNum` (`12.500` = dodicimila; nelle coordinate, i soli campi con `max`, il punto è decimale).
 - Diario: `{day: id del giorno, text, by}`.
 
 ## Modifiche e assenza di rete

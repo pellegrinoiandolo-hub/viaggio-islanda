@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
+import { say } from '../core/store'
 import type { FieldDef } from '../core/types'
-import { lines, str } from '../core/util'
+import { lines, parseNum, str } from '../core/util'
 
 const show = (f: FieldDef, v: unknown) => (f.type === 'num' ? str(v).replace('.', ',') : v == null ? '' : String(v))
 /* Un campo del modulo. Salva quando si esce dal campo o si chiude il modulo; spunte e scelte subito. */
@@ -11,9 +12,9 @@ export function Field({ f, value, onSave }: { f: FieldDef; value: unknown; onSav
     dirty.current = false
     const t = x.trim()
     if (f.type !== 'num') { if (t !== str(value)) onSave(t); return }
-    const n = Number(t.replace(',', '.')), no = t !== '' && (!/^-?\d+([.,]\d+)?$/.test(t) || n < (f.min ?? -Infinity) || n > (f.max ?? Infinity))
-    setBad(no)
-    if (!no && t.replace(',', '.') !== str(value)) onSave(t === '' ? null : n)
+    const n = parseNum(t, f.max != null), no = t !== '' && (isNaN(n) || n < (f.min ?? -Infinity) || n > (f.max ?? Infinity)) // solo le coordinate hanno un massimo
+    setBad(no); if (no) say(`${f.label} non salvato: «${t}»`) // il modulo può essere già chiuso
+    if (!no && (t === '' ? str(value) !== '' : str(n) !== str(value))) onSave(t === '' ? null : n)
   }
   const last = useRef(() => {})
   useEffect(() => { last.current = () => { if (dirty.current) commit(v) } })
