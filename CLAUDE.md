@@ -45,7 +45,7 @@ Serve sia per pianificare (computer) sia come guida in viaggio (telefono).
   `router.project-osrm.org`, salvato in `localStorage` (`isl-route`). Sotto le tessere c'è la costa da `src/lib/coast.js`, visibile offline.
   La pagina `/mappa` aggiunge chicche, partenze dei sentieri, varianti e i servizi (supermercati, benzina, piscine, bagni) presi da
   OpenStreetMap con Overpass (`overpass-api.de`), salvati in `isl-poi` per 30 giorni.
-- Meteo: Open-Meteo (`api.open-meteo.com`), salvato in `isl-meteo`.
+- Meteo: Open-Meteo (`api.open-meteo.com`), salvato in `isl-meteo` per ogni giorno aperto e per il giorno dopo, scaricato in anticipo: senza rete resta leggibile.
 - Alba, tramonto e buio sono calcolati sul telefono (`src/lib/sun.js`, ora islandese = UTC) per i luoghi di ogni giorno.
 - Aurora (`/aurora`): indice Kp da NOAA (`services.swpc.noaa.gov`, salvato in `isl-kp`), nuvole ora per ora da Open-Meteo (`isl-cloud`),
   immagine dell'ovale aurorale NOAA. Il file Kp di NOAA sta cambiando formato: il codice legge sia il vecchio sia il nuovo.
@@ -79,5 +79,6 @@ Serve sia per pianificare (computer) sia come guida in viaggio (telefono).
 - `npm install`, `npm run dev`, `npm run build`.
 - `npm test`: costruisce il sito e lancia tutte le prove in `tests/` (Playwright). `npx playwright test -g mappa` ne lancia una parte sull'ultima build.
   Sul proprio computer serve una volta `npx playwright install chromium`.
+  Su ogni pull request le lancia GitHub (`.github/workflows/prove.yml`).
 - Le prove usano un server finto e dati inventati (`tests/site.js`): non toccano mai il database vero. Il repository è pubblico:
   non metterci dati reali del viaggio, nemmeno nelle prove.

@@ -133,6 +133,15 @@ test('senza rete: pagine, foto e modifiche in attesa', async ({ page, context, s
   await expect.poll(() => item(server, 'pack1').done).toBe(true); await expect(page.locator('.offline')).toHaveCount(0)
 })
 
+test('meteo: la mattina senza rete restano le previsioni scaricate la sera prima', async ({ page, context }) => {
+  await page.clock.setFixedTime(new Date('2031-08-01T20:00:00Z')); await page.goto('/', { waitUntil: 'networkidle' })
+  await expect(page.locator('.meteo-row')).toContainText('Città')
+  await context.route(/api\.open-meteo\.com/, (r) => r.abort())
+  await page.clock.setFixedTime(new Date('2031-08-02T07:00:00Z')); await page.goto('/')
+  await expect(page.locator('.meteo-row')).toContainText('Cascata'); await expect(page.locator('.meteo')).toContainText(/Senza rete: dati di venerdì/)
+  await page.getByLabel('Giorno del meteo').selectOption('2'); await expect(page.locator('.meteo')).toContainText('Meteo non disponibile senza rete')
+})
+
 test('mappa: tappe, chicche, sentieri, servizi, giorno e variante', async ({ page }) => {
   await page.goto('/mappa')
   const stops = page.locator('.pin:not(.gem):not(.off):not(.trail)')

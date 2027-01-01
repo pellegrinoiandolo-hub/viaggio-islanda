@@ -20,31 +20,44 @@ export function spots(places, n) {
   return out.slice(0, 4)
 }
 
+const saved = (key) => LS.get('isl-meteo')?.[key]
+/* Forecast of one date for a few places, asked again after an hour. Every date from today on stays on the phone, for when there is no network. */
+async function forecast({ key, when, sp }) {
+  const c = saved(key)
+  if (c && Date.now() - c.at < 3600e3) return c
+  const u = 'https://api.open-meteo.com/v1/forecast?latitude=' + sp.map((s) => s.lat).join(',') + '&longitude=' + sp.map((s) => s.lon).join(',') +
+    '&daily=' + DAILY + '&wind_speed_unit=ms&timezone=GMT&start_date=' + when + '&end_date=' + when
+  const r = await fetch(u)
+  if (!r.ok) throw new Error('meteo ' + r.status)
+  const j = await r.json()
+  const rows = (Array.isArray(j) ? j : [j]).map((x, i) => { const v = x.daily; return { name: sp[i].name, code: v.weather_code[0], hi: v.temperature_2m_max[0], lo: v.temperature_2m_min[0],
+    rain: v.precipitation_sum[0], prob: v.precipitation_probability_max?.[0], wind: v.wind_speed_10m_max[0], gust: v.wind_gusts_10m_max[0] } })
+  const out = { at: Date.now(), rows }, keep = Object.entries(LS.get('isl-meteo') || {}).filter(([k, v]) => v?.rows && k.slice(0, 10) >= today())
+  LS.set('isl-meteo', { ...Object.fromEntries(keep), [key]: out })
+  return out
+}
+
 export default function Weather({ days, places, start }) {
   const td = today(), max = (() => { const d = new Date(td + 'T12:00'); d.setDate(d.getDate() + RANGE); return ymd(d) })()
   const [sel, setSel] = useState(start)
-  const d = days[sel], sp = d ? spots(places, sel + 1) : []
-  const when = d?.date && d.date >= td && d.date <= max ? d.date : td
-  const key = when + '|' + sp.map((s) => s.lat + ',' + s.lon).join(';')
-  const [res, setRes] = useState(() => { const c = LS.get('isl-meteo'); return c?.key === key ? c : null })
+  const ask = (i) => {
+    const d = days[i], sp = d ? spots(places, i + 1) : [], when = d?.date && d.date >= td && d.date <= max ? d.date : td
+    return { d, sp, when, key: when + '|' + sp.map((s) => s.lat + ',' + s.lon).join(';') }
+  }
+  const q = ask(sel), { d, sp, when, key } = q, next = ask(start + 1)
+  const [res, setRes] = useState(() => saved(key) || null)
   const [err, setErr] = useState(false)
 
   useEffect(() => { setSel(start) }, [start])
   useEffect(() => {
     if (!sp.length) return
-    const c = LS.get('isl-meteo')
-    if (c?.key === key) { setRes(c); if (Date.now() - c.at < 3600e3) return } else setRes(null)
-    let alive = true; setErr(false)
-    const u = 'https://api.open-meteo.com/v1/forecast?latitude=' + sp.map((s) => s.lat).join(',') + '&longitude=' + sp.map((s) => s.lon).join(',') +
-      '&daily=' + DAILY + '&wind_speed_unit=ms&timezone=GMT&start_date=' + when + '&end_date=' + when
-    fetch(u).then((r) => (r.ok ? r.json() : Promise.reject(r.status))).then((j) => {
-      const rows = (Array.isArray(j) ? j : [j]).map((x, i) => { const v = x.daily; return { name: sp[i].name, code: v.weather_code[0], hi: v.temperature_2m_max[0], lo: v.temperature_2m_min[0],
-        rain: v.precipitation_sum[0], prob: v.precipitation_probability_max?.[0], wind: v.wind_speed_10m_max[0], gust: v.wind_gusts_10m_max[0] } })
-      const out = { key, at: Date.now(), rows }
-      if (alive) { setRes(out); LS.set('isl-meteo', out) }
-    }).catch(() => alive && setErr(true))
+    let alive = true; setErr(false); setRes(saved(key) || null)
+    forecast(q).then((x) => alive && setRes(x)).catch(() => alive && setErr(true))
     return () => { alive = false }
   }, [key]) // eslint-disable-line
+  useEffect(() => { // the next day too: tomorrow morning there may be no network
+    if (next.sp.length && next.when === next.d.date) forecast(next).catch(() => {})
+  }, [next.key]) // eslint-disable-line
 
   if (!days.length) return null
   const gusty = res?.rows.some((r) => r.gust >= 20)
@@ -63,7 +76,7 @@ export default function Weather({ days, places, start }) {
           <div className="meteo-x"><span>{r.rain >= 0.1 ? 'Pioggia ' + r.rain.toFixed(1).replace('.', ',') + ' mm' + (r.prob != null ? ` (${r.prob}%)` : '') : r.prob >= 20 ? `Pioggia possibile (${r.prob}%)` : 'Niente pioggia'}</span>
             <span className={r.gust >= 20 ? 'neg' : ''}>Vento {Math.round(r.wind)} m/s, raffiche {Math.round(r.gust)}</span></div>
         </div>)}</div>
-        <p className="note">{err ? 'Senza rete: dati delle ' + new Date(res.at).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }) + '. ' : ''}Fonte Open-Meteo. Per le allerte ufficiali: <a href="https://en.vedur.is" target="_blank" rel="noopener noreferrer">vedur.is</a></p>
+        <p className="note">{err ? 'Senza rete: dati di ' + new Date(res.at).toLocaleString('it-IT', { weekday: 'long', hour: '2-digit', minute: '2-digit' }) + '. ' : ''}Fonte Open-Meteo. Per le allerte ufficiali: <a href="https://en.vedur.is" target="_blank" rel="noopener noreferrer">vedur.is</a></p>
       </>}
   </div>
 }
