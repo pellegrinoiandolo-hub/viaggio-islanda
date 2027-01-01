@@ -90,3 +90,10 @@ test.describe('durante il viaggio', () => {
     await expect(line('Strade')).toContainText('Pronto'); await expect(line('Nuvole')).toContainText('2 notti su 2')
   })
 })
+test.describe('fuori dall\'Islanda', () => {
+  test.use({ at: '2031-12-20T18:00:00Z' })
+  test('niente previsioni islandesi', async ({ page, server }) => {
+    server.trips.norvegia = norway(); await page.goto('/norvegia/aurora'); await expect(page.getByRole('link', { name: /NOAA: indice Kp/ })).toBeVisible(); await expect(page.getByRole('link', { name: /Vedur/ })).toHaveCount(0)
+    await page.goto(`/${ISL}/aurora`); await expect(page.getByRole('link', { name: /Vedur/ })).toBeVisible()
+  })
+})

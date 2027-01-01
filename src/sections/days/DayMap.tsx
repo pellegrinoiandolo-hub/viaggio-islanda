@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
@@ -15,6 +15,8 @@ type Props = { name?: string; stops: Stop[]; gems: Stop[]; legs?: { line: P[]; c
 export default function DayMap({ name = 'Mappa del giorno', stops, gems, legs, straight, color, layers }: Props) {
   const nav = useNavigate(), box = useRef<HTMLDivElement>(null), map = useRef<L.Map | null>(null), tiles = useRef<L.TileLayer | null>(null), [big, setBig] = useState(false)
   const pts: P[] = [...stops, ...gems].map(point).filter((p) => p !== null), key = JSON.stringify([stops.map((s) => [s.id, s.name, point(s), s.n]), gems.map((s) => [s.id, s.name, point(s)])])
+
+  const dots = useMemo(() => JSON.stringify(layers), [layers]) // una lettura porta elenchi nuovi con gli stessi punti: rifarli chiuderebbe il riquadro aperto
 
   /* Con un numero è una tappa, senza è un punto piccolo. */
   const pin = (g: L.LayerGroup, at: P, name: string, to: string, color?: string, n?: string) => {
@@ -64,7 +66,7 @@ export default function DayMap({ name = 'Mappa del giorno', stops, gems, legs, s
       L.circleMarker(p.at, { renderer: many, radius: 6, color: '#fff', weight: 1.5, fillColor: l.color, fillOpacity: 1 }).bindPopup(b).addTo(g)
     }))
     return () => { g.remove(); many?.remove() }
-  }, [layers]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [dots]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => { // a tutto schermo un dito sposta la mappa; prima farebbe da trappola a chi scorre la pagina
     const m = map.current!

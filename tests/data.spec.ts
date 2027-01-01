@@ -56,11 +56,8 @@ test('se la risposta si perde a metà coda, riparte da lì senza cambiare ordine
   for (const n of ['Uno', 'Due', 'Tre']) await edit(page, 'Nome', n)
   server.down = false; server.lost = 'trip_put'
   await context.setOffline(true); await context.setOffline(false)
-  await expect.poll(() => sent(server, 'trip_put').length).toBe(1)
-  await expect(waiting(page)).toHaveText(/3 modifiche in attesa/)
-  await context.setOffline(true); await context.setOffline(false)
+  await expect.poll(() => sent(server, 'trip_put').map((c) => c.p_patch.name)).toEqual(['Uno', 'Uno', 'Due', 'Tre']) // riprova da sola
   await expect(waiting(page)).toBeHidden()
-  expect(sent(server, 'trip_put').map((c) => c.p_patch.name)).toEqual(['Uno', 'Uno', 'Due', 'Tre'])
   expect(place(server).name).toBe('Tre')
 })
 
@@ -148,6 +145,17 @@ test.describe('ingresso', () => {
     expect(fns.slice(0, 2)).toEqual(['put_item', 'set_vote'])
     expect(server.trips[ISL]!.votes).toHaveLength(1)
     await expect.poll(() => page.evaluate(() => [localStorage.getItem('isl-out'), localStorage.getItem('isl-state')])).toEqual([null, null])
+  })
+
+  test('dal vecchio sito, prima apertura senza rete: il piano si vede subito', async ({ page, server }) => {
+    await page.addInitScript(([k, state]) => {
+      if (sessionStorage.getItem('x')) return
+      sessionStorage.setItem('x', '1'); localStorage.setItem('isl-k', k!); localStorage.setItem('isl-state', state!); localStorage.setItem('isl-sync', '1900000000000')
+    }, [KEY, JSON.stringify(server.trips[ISL])])
+    server.down = true; await page.goto(`/luoghi#places2`)
+    await expect(page.getByRole('heading', { level: 1, name: 'Cascata alta' })).toBeVisible()
+    server.down = false; server.trips[ISL]!.items.find((i) => i.id === 'places2')!.data.name = 'Dal server'; await page.evaluate(() => dispatchEvent(new Event('online')))
+    await expect(page.getByRole('heading', { level: 1, name: 'Dal server' })).toBeVisible()
   })
 
   test('uscire toglie il codice dal telefono', async ({ page }) => {

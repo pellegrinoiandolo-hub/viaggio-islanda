@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import type { Pick } from '../core/copy'
 import { PACKS } from '../core/packs'
@@ -10,15 +10,16 @@ import { Button } from '../ui/Button'
 import { Field } from '../ui/Field'
 import { CopyFrom } from './CopyFrom'
 
-const FIELDS: FieldDef[] = [{ k: 'name', label: 'Nome del viaggio', type: 'text' }, { k: 'start', label: 'Partenza', type: 'date' }, { k: 'end', label: 'Rientro', type: 'date' }, { k: 'members', label: 'Partecipanti (uno per riga)', type: 'area' }]
+const FIELDS: FieldDef[] = [{ k: 'name', label: 'Nome del viaggio', type: 'text' }, { k: 'start', label: 'Partenza', type: 'date' }, { k: 'end', label: 'Rientro', type: 'date' }, { k: 'members', label: 'Partecipanti (uno per riga)', type: 'area' }, { k: 'sos', label: 'Numero di emergenza (vuoto = 112, quello europeo)', type: 'tel' }]
 const NONE: Pick = { cols: [], made: [] }
 /* Un viaggio nuovo. Niente è salvato finché non si tocca Crea. */
 export function NewTrip({ onDone }: { onDone?(): void }) {
   const { trips, trip: here } = useStore(), go = useNavigate(), near = trips.find((t) => t.id === here) ?? trips.at(-1)
   const [v, setV] = useState<Record<string, string>>({ name: '', start: '', end: '', members: near?.members.join('\n') ?? '' }), [pack, setPack] = useState(''), [extra, setExtra] = useState<string[] | null>(null)
   const [from, setFrom] = useState(''), [box, setBox] = useState<Box | null>(), [pick, setPick] = useState(NONE), [bad, setBad] = useState(''), [busy, setBusy] = useState(false)
+  const last = useRef('')
   const on = extra ?? PACKS[pack]?.sections ?? []
-  const source = async (id: string) => { setFrom(id); setBox(undefined); setPick(NONE); const b = id ? await boxOf(id) : undefined; setBox(b) }
+  const source = async (id: string) => { setFrom(id); setBox(undefined); setPick(NONE); last.current = id; const b = id ? await boxOf(id) : undefined; if (last.current === id) setBox(b) } // una risposta lenta può arrivare dopo un'altra scelta
   async function create() {
     const no = !v.name ? 'Scrivi il nome del viaggio.' : backwards(v.start, v.end) ? 'Il rientro è prima della partenza.' : ''
     setBad(no); if (no) return

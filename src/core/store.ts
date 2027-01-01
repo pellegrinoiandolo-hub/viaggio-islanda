@@ -122,11 +122,15 @@ export async function unlock(code: string, name: string): Promise<'ok' | 'wrong'
   return 'ok'
 }
 export async function boot() {
-  await takeover()
+  await takeover(async (box, at) => {
+    const id = 'islanda-2027', info = box.items.find((i) => i.col === 'trip' && i.id === 'info')
+    if (info && await kv.set('state:' + id, { box, at })) await kv.set('trips', [toTrip(id, info.data)])
+  })
   const k = await kv.get<string>('k')
   if (k) start(k); else set({ status: 'locked' })
   const wake = () => { if (document.visibilityState === 'visible') refresh() }
-  document.addEventListener('visibilitychange', wake); addEventListener('online', wake); addEventListener('offline', () => set({ offline: true }))
+  document.addEventListener('visibilitychange', wake); addEventListener('online', () => { refresh().then(() => { if (S.offline && navigator.onLine) refresh() }) }); // un invio già in corso può fallire proprio mentre torna la rete
+  addEventListener('offline', () => set({ offline: true }))
   setInterval(wake, 30000)
   navigator.storage?.persist?.().catch(() => {}) // chiede al telefono di non buttare i dati quando serve spazio
 }

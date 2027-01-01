@@ -9,7 +9,7 @@ import { Look } from './Look'
 
 const INFO: FieldDef[] = [{ k: 'name', label: 'Nome del viaggio', type: 'text' }, { k: 'start', label: 'Partenza', type: 'date' }, { k: 'end', label: 'Rientro', type: 'date' }, { k: 'members', label: 'Partecipanti (uno per riga)', type: 'area' },
   { k: 'budget', label: 'Budget a persona €', type: 'num', min: 0 }, { k: 'currency', label: 'Valuta del posto (sigla, per esempio ISK)', type: 'text' }, { k: 'rate', label: 'Quanta ne dà 1 €', type: 'num', min: 0 },
-  { k: 'flyOut', label: 'Volo di andata', type: 'text' }, { k: 'flyBack', label: 'Volo di ritorno', type: 'text' }, { k: 'car', label: 'Auto a noleggio', type: 'text' }, { k: 'sos', label: 'Numero di emergenza (vuoto = 112)', type: 'tel' }, { k: 'notes', label: 'Note generali', type: 'area' }]
+  { k: 'flyOut', label: 'Volo di andata', type: 'text' }, { k: 'flyBack', label: 'Volo di ritorno', type: 'text' }, { k: 'car', label: 'Auto a noleggio', type: 'text' }, { k: 'sos', label: 'Numero di emergenza (vuoto = 112, quello europeo)', type: 'tel' }, { k: 'notes', label: 'Note generali', type: 'area' }]
 
 /* I dati del viaggio, uguali per tutti. Togliere chi ha delle spese cambia i conti: prima si chiede. */
 export function TripForm() {

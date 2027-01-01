@@ -9,7 +9,7 @@ test('tutti i giorni: numero e colore del giorno, punti in più da accendere, ri
   await expect(map(page).locator('.pin:not(.small)').nth(1)).toHaveCSS('background-color', 'rgb(107, 74, 23)')
   await expect(map(page).getByRole('button', { name: 'Canyon segreto' })).toBeVisible(); await expect(map(page).getByRole('button', { name: 'Lontano' })).toBeVisible(); await expect(map(page).getByRole('button', { name: 'Sentiero' })).toBeVisible()
   await expect(layer(page, 'Chicche')).toHaveAttribute('aria-pressed', 'true'); await layer(page, 'Chicche').click(); await expect(map(page).getByRole('button', { name: 'Canyon segreto' })).toHaveCount(0)
-  await expect(layer(page, 'Benzina')).toHaveAttribute('aria-pressed', 'false'); await layer(page, 'Benzina').click(); await expect(map(page).locator('canvas')).toHaveCount(1)
+  await expect(layer(page, 'Benzina')).toHaveAttribute('aria-pressed', 'false'); await layer(page, 'Benzina').click(); await expect(map(page).locator('canvas')).toHaveCount(1); await page.waitForTimeout(200) // il telefono scrive in pochi millesimi: ricaricare prima non è un gesto umano
   await page.reload()
   await expect(layer(page, 'Chicche')).toHaveAttribute('aria-pressed', 'false'); await expect(layer(page, 'Benzina')).toHaveAttribute('aria-pressed', 'true'); await expect(map(page).getByText('OpenStreetMap')).toBeVisible()
   await map(page).getByRole('button', { name: 'Sentiero' }).click(); await expect(page).toHaveURL(`/${ISL}/escursioni/hikes1`)
@@ -42,4 +42,9 @@ test('altrove niente servizi islandesi; senza posizioni lo dice', async ({ page,
 test('solo luoghi senza giorno: la mappa si apre lo stesso', async ({ page, server }) => {
   for (const i of server.trips[ISL]!.items) if (i.col === 'places') delete i.data.day
   await tilesOn(page); await page.goto(`/${ISL}/mappa`); await expect(map(page).getByRole('button', { name: 'Lontano' })).toBeInViewport()
+})
+test('una lettura senza novità non rifà i punti: il riquadro aperto resta aperto', async ({ page, server }) => {
+  await page.goto(`/${ISL}/mappa`); const p = map(page).getByRole('button', { name: 'Canyon segreto' }); await expect(p).toBeVisible(); await p.evaluate((e) => { e.dataset.prima = '1' })
+  const n = server.calls.filter((c) => c.fn === 'trip_state').length; await page.evaluate(() => dispatchEvent(new Event('online'))); await expect.poll(() => server.calls.filter((c) => c.fn === 'trip_state').length).toBeGreaterThan(n); await page.waitForTimeout(400)
+  await expect(p).toHaveAttribute('data-prima', '1')
 })

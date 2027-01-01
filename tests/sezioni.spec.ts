@@ -18,14 +18,15 @@ test('crea una sezione: menu, voce, voto, ricerca e mappa', async ({ page, serve
   await page.getByRole('link', { name: /Pozza calda/ }).click(); await expect(page.getByText('circa 30 €')).toBeVisible(); await expect(page.getByRole('link', { name: 'Portami lì' })).toBeVisible(); await page.getByRole('button', { name: /Mi piace/ }).click()
   await expect.poll(() => server.trips[ISL]!.votes).toEqual([{ col: 'x-' + id, item: items(server, 'x-' + id)[0]!.id, member: 'Anna' }])
   await page.keyboard.press('/'); await page.getByRole('searchbox').fill('pozza'); await expect(page.getByRole('dialog').getByRole('link', { name: /Pozza calda/ })).toBeVisible(); await page.keyboard.press('Escape')
-  await page.goto(`/${ISL}/mappa`); await expect(page.getByRole('button', { name: 'Terme' })).toHaveAttribute('aria-pressed', 'true'); await page.getByRole('region', { name: 'Mappa del viaggio' }).getByRole('button', { name: 'Pozza calda' }).click(); await expect(page).toHaveURL(new RegExp(`/x-${id}/`))
+  await page.goto(`/${ISL}/mappa`); await expect(page.getByRole('button', { name: 'Terme', exact: true })).toHaveAttribute('aria-pressed', 'true'); await page.getByRole('region', { name: 'Mappa del viaggio' }).getByRole('button', { name: 'Pozza calda' }).click(); await expect(page).toHaveURL(new RegExp(`/x-${id}/`))
   await page.goto(`/${ISL}/spese`); await expect(page.getByRole('main')).not.toContainText('Pozza')
 })
 test('senza rete si crea, si aggiunge, si spunta, si elimina e si annulla; poi arriva tutto', async ({ page, server }) => {
   const d = await sections(page); server.down = true; await d.getByRole('button', { name: 'Crea una sezione' }).click(); const f = d.getByRole('group', { name: 'Sezione nuova' })
   await f.getByLabel('Nome della sezione').fill('Cibo'); await f.getByLabel('Da spuntare').check(); await f.getByRole('button', { name: 'Crea', exact: true }).click()
   await page.getByRole('button', { name: 'Aggiungi voce' }).click(); await page.getByRole('dialog').getByLabel('Nome').fill('Zuppa'); await page.getByRole('dialog').getByRole('button', { name: 'Fine' }).click()
-  await page.getByRole('checkbox', { name: /Zuppa/ }).check(); await page.reload(); await expect(page.getByRole('checkbox', { name: /Zuppa/ })).toBeChecked()
+  await page.getByRole('checkbox', { name: /Zuppa/ }).check(); await page.waitForTimeout(200) // il telefono scrive in pochi millesimi: ricaricare prima non è un gesto umano
+  await page.reload(); await expect(page.getByRole('checkbox', { name: /Zuppa/ })).toBeChecked()
   await page.getByRole('link', { name: /Zuppa/ }).click(); await page.getByRole('button', { name: 'Modifica' }).click(); await page.getByRole('button', { name: 'Elimina' }).click(); await page.getByRole('button', { name: /Tocca di nuovo/ }).click(); await page.getByRole('button', { name: 'Annulla' }).click(); await expect(page.getByRole('link', { name: /Zuppa/ })).toBeVisible()
   server.down = false; await page.evaluate(() => dispatchEvent(new Event('online')))
   await expect.poll(() => items(server, 'sections').map((i) => items(server, 'x-' + i.id).map((x) => x.data))).toEqual([[{ name: 'Zuppa', done: true }]])
@@ -66,4 +67,10 @@ test('copia in un viaggio nuovo', async ({ page, server }) => {
   terme(server); await sections(page); await page.getByText('Nuovo viaggio').click(); const f = page.getByRole('group', { name: 'Nuovo viaggio' }); await f.getByLabel('Nome del viaggio').fill('Porto'); await f.getByLabel('Copia da un altro viaggio').selectOption({ label: 'Viaggio di prova' })
   await f.getByLabel('Sezione Terme').check(); await f.getByLabel('Anche le voci di Terme (2)').check(); await f.getByRole('button', { name: 'Crea il viaggio' }).click(); await expect(page).toHaveURL(/porto-/)
   await page.getByRole('navigation').getByRole('link', { name: 'Viaggio', exact: true }).click(); await page.getByRole('link', { name: 'Terme' }).filter({ visible: true }).click(); await expect(page.getByText('Pozza calda')).toBeVisible()
+})
+test('salvare una sezione non annulla ciò che un altro ha cambiato intanto', async ({ page, server }) => {
+  terme(server); const d = await sections(page); await d.getByRole('button', { name: 'Modifica Terme' }).click(); const f = d.getByRole('group', { name: /^Terme/ }), s = items(server, 'sections')[0]!
+  Object.assign(s.data, { title: 'Terme e spa', has: 'photo\nvotes\nprice\nlink' }); await page.evaluate(() => dispatchEvent(new Event('online'))); await expect(d.getByRole('button', { name: 'Modifica Terme e spa' })).toBeVisible()
+  await f.getByRole('radio', { name: 'Montagna' }).check(); await f.getByLabel('Note').check(); await f.getByRole('button', { name: 'Salva' }).click()
+  await expect.poll(() => items(server, 'sections')[0]!.data).toMatchObject({ title: 'Terme e spa', icon: 'mountain', has: 'photo\nvotes\nprice\nlink\nnotes' })
 })

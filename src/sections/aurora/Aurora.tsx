@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useStore, useTrip } from '../../core/store'
+import { PACKS } from '../../core/packs'
 import { clock, daylight, nextDay, nightWord, type Light } from '../../core/sun'
 import { fdate, isDate, longTime } from '../../core/util'
 import { Icon } from '../../ui/Icon'
@@ -8,7 +9,7 @@ import { cloudKey, loadClouds, loadKp, night, savedClouds, savedKp, spotOf, spot
 import './aurora.css'
 
 const OVAL = 'https://services.swpc.noaa.gov/images/animations/ovation/north/latest.jpg'
-const LINKS = [['https://en.vedur.is/weather/forecasts/aurora/', 'Vedur: aurora e nuvole', 'Previsione islandese, con la mappa delle nuvole'], ['https://www.swpc.noaa.gov/products/aurora-30-minute-forecast', 'NOAA: prossimi 30 minuti', 'L\'ovale aurorale quasi in diretta'], ['https://www.swpc.noaa.gov/products/planetary-k-index', 'NOAA: indice Kp', 'L\'attività dei prossimi 3 giorni']] as const
+const LINKS = [['https://www.swpc.noaa.gov/products/aurora-30-minute-forecast', 'NOAA: prossimi 30 minuti', 'L\'ovale aurorale quasi in diretta'], ['https://www.swpc.noaa.gov/products/planetary-k-index', 'NOAA: indice Kp', 'L\'attività dei prossimi 3 giorni']] as const
 const rises = (l: Light | null) => (!l ? '' : l.hours === 24 ? 'Il sole non tramonta' : l.hours === 0 ? 'Il sole non sorge' : '')
 
 export default function Aurora() {
@@ -56,6 +57,6 @@ export default function Aurora() {
       {oval ? <img className="oval" src={OVAL} alt="Mappa NOAA dell'emisfero nord: dove è verde o rossa l'aurora è più probabile adesso" loading="lazy" onError={() => setOval(false)} /> : <p>L'immagine non si carica senza rete.</p>}
       <p className="mu">Previsione NOAA a 30 minuti. Se siete dentro la fascia verde e il cielo è sgombro, uscite.</p></section>
       <section><h2>Consigli</h2><ul className="dots"><li>Allontanatevi dalle luci del paese e guardate verso nord</li><li>Il momento migliore è intorno a mezzanotte</li><li>Telefono in modalità notte, appoggiato fermo, qualche secondo di esposizione</li><li>All'inizio sembra una nuvola grigio-verde: la fotocamera la vede prima degli occhi</li></ul></section></div>
-    <ul className="links">{LINKS.map(([url, name, what]) => <li key={url}><a href={url} target="_blank" rel="noopener noreferrer"><Icon name="external-link" size={20} /><b>{name}</b><span>{what}</span></a></li>)}</ul>
+    <ul className="links">{[...(PACKS[t.trip.pack ?? '']?.sky ?? []), ...LINKS].map(([url, name, what]) => <li key={url}><a href={url} target="_blank" rel="noopener noreferrer"><Icon name="external-link" size={20} /><b>{name}</b><span>{what}</span></a></li>)}</ul>
   </div>
 }

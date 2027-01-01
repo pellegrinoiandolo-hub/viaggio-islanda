@@ -36,12 +36,16 @@ export function SectionMenu({ onClose }: { onClose(): void }) {
 /* Niente è salvato finché non si tocca Crea o Salva. */
 function Edit({ i, live, onDone, onArchive }: { i?: Item; live: Item[]; onDone(): void; onArchive?(): void }) {
   const t = useTrip(), go = useNavigate(), s = i && fromItem(i), { trips } = useStore(), others = trips.filter((x) => x.id !== t.trip.id && !x.archived)
-  const [v, setV] = useState({ title: str(i?.title), one: str(i?.one), icon: (s?.icon ?? 'star') as string, space: (s?.space ?? 'guida') as string, has: lines(i?.has) }), [bad, setBad] = useState(false), [to, setTo] = useState(''), [too, setToo] = useState(false)
+  const [was] = useState({ title: str(i?.title), one: str(i?.one), icon: (s?.icon ?? 'star') as string, space: (s?.space ?? 'guida') as string, has: lines(i?.has) }), [v, setV] = useState(was), [bad, setBad] = useState(false), [to, setTo] = useState(''), [too, setToo] = useState(false)
   const put = (k: string, x: unknown) => setV((now) => ({ ...now, [k]: x })), n = i ? t.col('x-' + i.id).length : 0
   async function save() {
     setBad(!v.title); if (!v.title) return
-    const data = { ...v, has: [...Object.keys(HAS).filter((k) => v.has.includes(k))].join('\n') }
-    if (i) { t.put('sections', i.id, data); return onDone() }
+    const now = lines(i?.has), has = Object.keys(HAS).filter((k) => (v.has.includes(k) === was.has.includes(k) ? now : v.has).includes(k)).join('\n'), data = { ...v, has }
+    if (i) { // solo ciò che è cambiato qui: il resto può averlo cambiato un altro intanto
+      const diff = Object.fromEntries(Object.entries(data).filter(([k, x]) => (k === 'has' ? has !== now.join('\n') : x !== was[k as keyof typeof was])))
+      if (Object.keys(diff).length) t.put('sections', i.id, diff)
+      return onDone()
+    }
     const id = await t.add('sections', data)
     if (id) { go(`/${t.trip.id}/x-${id}`, { replace: true }); onDone() }
   }

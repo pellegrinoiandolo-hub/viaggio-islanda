@@ -47,3 +47,9 @@ test('Oggi prima del viaggio: notti prenotate e bagaglio pronto', async ({ page,
   box(server).items.find((i) => i.id === 'pack1')!.data.done = true; await page.goto(`/${ISL}/oggi`)
   await expect(page.getByRole('main').getByRole('link', { name: 'Notti prenotate 2 di 2' })).toHaveAttribute('href', `/${ISL}/alloggi`); await expect(page.getByRole('main').getByRole('link', { name: 'Bagaglio pronto 1 di 4' })).toHaveAttribute('href', `/${ISL}/bagaglio`)
 })
+test('se la rete torna mentre un invio sta fallendo, si riprova subito', async ({ page, context, server }) => {
+  await page.goto(`/${ISL}/prenotazioni`); let hang = true; await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+  await context.route(/rpc\/trip_put/, async (r) => { if (!hang) return r.fallback(); hang = false; await new Promise((z) => setTimeout(z, 1000)); return r.abort('internetdisconnected') })
+  await page.getByRole('checkbox', { name: 'Fatto: Comprare la mappa' }).click(); await expect.poll(() => hang).toBe(false); await page.evaluate(() => dispatchEvent(new Event('online')))
+  await expect.poll(() => box(server).items.find((i) => i.id === 'tasks1')!.data.done).toBe(true)
+})

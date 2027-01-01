@@ -41,3 +41,6 @@ test('mai visti e senza rete: dice chi chiamare', async ({ page, server }) => {
   await expect(page.getByRole('main')).toContainText('Stato delle strade non disponibile')
   await expect(page.getByRole('link', { name: 'Chiama il 1777' })).toHaveAttribute('href', 'tel:1777')
 })
+test('un avviso mai visto non è mai «Libera» e basta', () => {
+  expect(roadState({ name: 'X', code: 'GREIDFAERT', en: 'Easily passable', extra: 'NUOVO_DIVIETO', notes: [] })).toEqual({ text: 'Libera, avviso da verificare', level: 1 })
+})

@@ -38,7 +38,7 @@ export function roadState(r?: Road): { text: string; level: Level } {
   if (!r || (!r.code && !en)) return { text: 'Nessuna informazione', level: null }
   const s: [string, Level] = (r.code && STATE[r.code]) || [en || 'Stato da verificare', 1]
   if (r.extra === 'ALLUR_AKSTUR_BANN' || /closed|impass/i.test(en)) return { text: s[1] === 2 ? s[0] : 'Chiusa', level: 2 }
-  const more = [EXTRA[r.extra || ''], ...r.notes].filter(Boolean)
+  const more = [r.extra && (EXTRA[r.extra] ?? 'avviso da verificare'), ...r.notes].filter(Boolean)
   return { text: [s[0], ...more].join(', '), level: s[1] === 0 && more.length ? 1 : s[1] }
 }
 
