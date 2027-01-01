@@ -11,7 +11,7 @@ function serviceWorker() {
     generateBundle(_, bundle) {
       const pub = ['favicon.svg', 'manifest.webmanifest', ...readdirSync('public/icons').map((f) => 'icons/' + f)]
       const files = [...Object.keys(bundle).filter((f) => f !== 'index.html' && !/(cyrillic|greek|vietnamese|-extra-).*\.woff2$/.test(f)), ...pub].map((f) => '/' + f) // fonts: Latin only (Icelandic included)
-      const h = createHash('sha256').update(files.join()).update(readFileSync('src/sw.js'))
+      const h = createHash('sha256').update(files.join()).update(readFileSync('src/sw.js')).update(readFileSync('index.html'))
       for (const f of pub) h.update(readFileSync('public/' + f)) // a replaced photo or icon must reach installed apps
       const version = h.digest('hex').slice(0, 10)
       const source = readFileSync('src/sw.js', 'utf8').replace('__VERSION__', version).replace('__FILES__', JSON.stringify(files))

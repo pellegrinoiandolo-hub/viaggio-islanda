@@ -24,7 +24,7 @@ export function Viaggio() {
   const days = plan(t.col('days'), t.col('places'), t.photos)
   const now = days.find((d) => d.date === today())?.n ?? 1, asked = Number(q.get('g')), open = days.some((d) => d.n === asked) ? asked : now, map = q.get('vista') === 'mappa'
   const set = (k: string, v: string) => setQ((p) => { v ? p.set(k, v) : p.delete(k); return p }, { replace: true })
-  const box = useRef<HTMLDivElement>(null), seen = useRef(0)
+  const box = useRef<HTMLDivElement>(null), [edit, setEdit] = useState(''), seen = useRef(0)
 
   useEffect(() => { // il manifesto aperto deve vedersi: di lato sul computer, in alto sul telefono
     const el = box.current?.querySelector<HTMLElement>('[data-open]'), start = !seen.current
@@ -35,7 +35,6 @@ export function Viaggio() {
     return () => { cancelAnimationFrame(f); clearTimeout(z) }
   }, [open, wide])
 
-  if (!days.length) return <div className="body"><h1>Viaggio</h1><p className="mu">Ancora nessun giorno. Aggiungi il primo e assegna i luoghi con «Giorno 1».</p><AddButton s={section} /></div>
   const step = (e: React.KeyboardEvent) => {
     const d = ({ ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 } as Record<string, number>)[e.key]
     if (!d || !(e.target as HTMLElement).matches('.poster > button')) return
@@ -43,9 +42,10 @@ export function Viaggio() {
     const all = [...box.current!.querySelectorAll<HTMLElement>('.poster > button')]
     all[all.indexOf(e.target as HTMLElement) + d]?.focus()
   }
-  const detail = <Detail key={open} days={days} d={days[open - 1]!} map={map} onMap={(on) => set('vista', on ? 'mappa' : '')} />
+  const detail = days.length > 0 && <Detail key={open} days={days} d={days[open - 1]!} map={map} onMap={(on) => set('vista', on ? 'mappa' : '')} onEdit={setEdit} />
   return <div className="viaggio">
-    <div ref={box} className="posters on-photo" role="group" aria-label="Giorni" onKeyDown={step}>
+    {!days.length && <div className="body"><h1>Viaggio</h1><p className="mu">Ancora nessun giorno. Aggiungi il primo e assegna i luoghi con «Giorno 1».</p></div>}
+    {days.length > 0 && <div ref={box} className="posters on-photo" role="group" aria-label="Giorni" onKeyDown={step}>
       {days.map((d) => <div key={d.id} className="day" style={{ '--t': d.color } as CSSProperties}>
         <div className="poster" data-open={d.n === open ? '' : undefined} data-photo={d.cover ? '' : undefined}>
           <Img src={d.cover} lazy={Math.abs(d.n - open) > 4} />
@@ -55,13 +55,15 @@ export function Viaggio() {
         </div>
         {!wide && d.n === open && detail}
       </div>)}
-    </div>
+    </div>}
     {wide && detail}
+    <div className="body"><AddButton s={section} onAdd={() => set('g', String(days.length + 1))} /></div>
+    {edit && <Form key={edit} s={section} id={edit} onClose={() => setEdit('')} />}
   </div>
 }
 
-function Detail({ days, d, map, onMap }: { days: Day[]; d: Day; map: boolean; onMap(on: boolean): void }) {
-  const t = useTrip(), [edit, setEdit] = useState(false), places = t.col('places'), { stops, legs, straight } = useDayRoad(days, d.n, places)
+function Detail({ days, d, map, onMap, onEdit }: { days: Day[]; d: Day; map: boolean; onMap(on: boolean): void; onEdit(id: string): void }) {
+  const t = useTrip(), places = t.col('places'), { stops, legs, straight } = useDayRoad(days, d.n, places)
   const gems = gemsOf(d, places), hikes = t.col('hikes').filter((h) => dayNum(h.day) === d.n), points = [...stops, ...gems].some(point), total = legs?.reduce((a, l) => a + l.km, 0)
   return <section className="detail" aria-label={'Giorno ' + d.n}>
     <div className="stage on-photo">
@@ -76,10 +78,10 @@ function Detail({ days, d, map, onMap }: { days: Day[]; d: Day; map: boolean; on
         {lines(d.notes).length > 0 && <section><h2>Note</h2>{lines(d.notes).map((x, i) => <p key={i}><Linkify text={x} /></p>)}</section>}
       </div>
       <aside><dl>{str(d.drive) && <div><dt>Guida</dt><dd>{str(d.drive)}</dd></div>}{!!total && <div><dt>Strada fino all'ultima tappa</dt><dd>{total} km</dd></div>}{str(d.base) && <div><dt>Dove si dorme</dt><dd>{str(d.base)}</dd></div>}</dl>
-        <div className="row"><Button onClick={() => setEdit(true)}><Icon name="pencil" size={18} />Modifica il giorno</Button>{d.n === days.length && <AddButton s={section} />}</div></aside>
+        <div className="row"><Button onClick={() => onEdit(d.id)}><Icon name="pencil" size={18} />Modifica il giorno</Button></div></aside>
     </div>
     {gems.length > 0 && <section className="strip"><h2>Chicche lungo la strada</h2><ul className="rail small">{gems.map((g) => <li key={g.id}><Tile to={'../luoghi/' + g.id} name={str(g.name)} sub={str(g.time)} cover={coverOf('places', g, t.photos)} icon="gem" seen={!!g.seen} color={d.color} /></li>)}</ul></section>}
     {hikes.length > 0 && <section className="strip"><h2>Escursioni</h2><ul className="links">{hikes.map((h) => <li key={h.id}><Link to={'../escursioni/' + h.id}><Icon name="footprints" /><b>{str(h.name)}</b><span>{[str(h.km) && str(h.km).replace('.', ',') + ' km', str(h.level)].filter(Boolean).join(', ')}</span></Link></li>)}</ul></section>}
-    {edit && <Form s={section} id={d.id} onClose={() => setEdit(false)} />}
+    
   </section>
 }

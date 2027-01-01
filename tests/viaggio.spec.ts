@@ -117,7 +117,7 @@ test('scheda del luogo: testi, collegamenti, visto e modifica', async ({ page, s
 })
 
 test('escursione: voto e ordine', async ({ page, server }) => {
-  server.trips[ISL]!.items.push({ col: 'hikes', id: 'hikes2', o: 2, data: { name: 'Anello' } })
+  server.trips[ISL]!.items.push({ col: 'hikes', id: 'hikes2', o: 2, data: { name: 'Anello', day: 'Giorno 2' } })
   await page.goto(`/${ISL}/escursioni/hikes2`)
   await page.getByRole('button', { name: /Mi piace/ }).click()
   await expect(page.getByRole('button', { name: /Mi piace/ })).toHaveAttribute('aria-pressed', 'true')

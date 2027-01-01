@@ -28,6 +28,7 @@ e Guida arrivano dopo e fino ad allora si usano dal sito 1.x (`main`), con gli s
 ## Modifiche e assenza di rete
 - Ogni modifica si vede subito, va in `outbox` (una riga ciascuna) e parte in ordine prima di ogni lettura. Una lettura cominciata prima di una modifica si butta. Scrivere sempre con `put/add/del/vote` di `useTrip()`.
 - Errori passeggeri (rete, 5xx, 429, `PGRST*`) lasciano la coda com'è; un errore sui dati toglie solo quella modifica e lo dice; `28000` riporta all'ingresso ma tiene la coda. Una modifica può arrivare due volte: devono restare ripetibili.
+- Il sito si apre sempre dalla copia salvata; una versione nuova arriva in sottofondo e si vede all'apertura successiva.
 - `src/sw.js` (scritto come `/sw.js` da `vite.config.js`, solo nella build): `app-*` con il sito, `foto-v1` con le copertine del viaggio aperto, `tiles-v1` con le tessere già viste (OpenStreetMap vieta di scaricarle in blocco).
 - Nomi in IndexedDB `viaggi/kv`: `k, me, join, trips, state:<viaggio>, strada:<punti>, meteo:<luogo,data>`.
 
@@ -41,6 +42,7 @@ e Guida arrivano dopo e fino ad allora si usano dal sito 1.x (`main`), con gli s
 - Tre larghezze: sotto 820 px menu in basso; da 820 barra stretta; da 1100 barra larga con le sottosezioni.
 - I colori stanno solo in `tokens.css` e ogni coppia è controllata da `tests/colors.spec.ts` (contrasto 4,5). Testo su foto: bianco, sempre sopra una sfumatura scura o del colore del giorno.
 - Una foto che manca lascia il colore del giorno, mai un riquadro rotto. Bersagli almeno 44 px. Movimento 120-280 ms, curva `--ease`, e con "riduci movimento" solo dissolvenze.
+- `Sheet` aggiunge un passo alla cronologia, così Indietro la chiude salvando: i link al suo interno usano `replace`, e per chiuderla da dentro c'è `useLeave()`.
 - Ogni eliminazione si può annullare. Una voce nuova chiusa vuota sparisce. Niente emoji come icone: le icone sono in `src/ui/icons.ts` (Lucide).
 - Foto del sito in `public/img/`: lato lungo 1200 px, circa 300 KB al massimo; `img` e `credit` si scrivono nei dati solo dopo che il file è online.
 

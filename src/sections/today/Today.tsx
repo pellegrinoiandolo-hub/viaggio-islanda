@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from 'react'
+import { useRef, type CSSProperties, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { Linkify } from '../../app/Linkify'
 import { Tile } from '../../app/Tile'
@@ -52,11 +52,11 @@ function During({ days, d, now }: { days: Day[]; d: Day; now: string }) {
   const w = useWeather([next, ...stops].map((s) => s && point(s)).find(Boolean) || null, now), rest = stops.filter((s) => s !== next && !s.seen)
   const tomorrow = days[d.n], soon = (tomorrow && stopsOf(tomorrow, col('places')).map(point).find(Boolean)) || null
   useWeather(soon, str(tomorrow?.date)) // scaricato adesso: domattina potrebbe non esserci rete
-  const mark = (on: boolean) => put('places', next!.id, { seen: on }), old = w && Date.now() - w.at > 36e5
+  const tap = useRef(-1e9), mark = (on: boolean) => put('places', next!.id, { seen: on }), old = w && Date.now() - w.at > 36e5
   return <>
     {next ? <Poster sos cover={coverOf('places', next, photos) ?? d.cover} color={d.color} title={str(next.name)}><p>{facts(next) || 'Giorno ' + d.n}</p>
       <div className="row">{at && <a className="btn photo" href={goTo(at)} target="_blank" rel="noopener noreferrer"><Icon name="navigation" size={20} />Portami lì</a>}
-        <Button kind="ghost" onClick={() => { mark(true); say('Segnato come visto', () => mark(false)) }}><Icon name="check" size={20} />Fatto</Button>
+        <Button kind="ghost" onClick={(e) => { if (e.timeStamp - tap.current < 400) return; tap.current = e.timeStamp; mark(true); /* un doppio tocco segnerebbe anche la tappa dopo */ say('Segnato come visto', () => mark(false)) }}><Icon name="check" size={20} />Fatto</Button>
         <Link className="btn ghost" to={'../luoghi/' + next.id}>Scheda</Link></div></Poster>
       : <Poster sos cover={d.cover} color={d.color} title={stops.length && str(d.base) ? 'Stanotte a ' + str(d.base) : str(d.title) || 'Giorno ' + d.n}><p>{stops.length ? 'Per oggi avete visto tutto.' : upper(fdate(d.date))}</p>
         <div className="row"><Link className="btn photo" to={'../viaggio?g=' + d.n}>Apri il giorno {d.n}</Link></div></Poster>}

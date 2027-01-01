@@ -1,19 +1,32 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { FieldDef } from '../core/types'
 import { str } from '../core/util'
 
-/* Un campo del modulo. Salva quando si esce dal campo; spunte e scelte subito. */
+const show = (f: FieldDef, v: unknown) => (f.type === 'num' ? str(v).replace('.', ',') : v == null ? '' : String(v))
+/* Un campo del modulo. Salva quando si esce dal campo o si chiude il modulo; spunte e scelte subito. */
 export function Field({ f, value, onSave }: { f: FieldDef; value: unknown; onSave(v: unknown): void }) {
-  const [v, setV] = useState(value == null ? '' : String(value))
-  useEffect(() => setV(value == null ? '' : String(value)), [value])
-  const commit = (x: string) => { if (x.trim() !== str(value)) onSave(f.type === 'num' ? (x.trim() === '' || !isFinite(+x) ? null : +x) : x.trim()) }
+  const [v, setV] = useState(() => show(f, value)), [bad, setBad] = useState(false), dirty = useRef(false)
+  useEffect(() => { if (!dirty.current) setV(show(f, value)) }, [f, value]) // ciò che si sta scrivendo vince su una modifica arrivata intanto
+  const commit = (x: string) => {
+    dirty.current = false
+    const t = x.trim()
+    if (f.type !== 'num') { if (t !== str(value)) onSave(t); return }
+    const n = Number(t.replace(',', '.')), no = t !== '' && (!/^-?\d+([.,]\d+)?$/.test(t) || n < (f.min ?? -Infinity) || n > (f.max ?? Infinity))
+    setBad(no)
+    if (!no && t.replace(',', '.') !== str(value)) onSave(t === '' ? null : n)
+  }
+  const last = useRef(() => {})
+  useEffect(() => { last.current = () => { if (dirty.current) commit(v) } })
+  useEffect(() => () => last.current(), [])
   if (f.type === 'check') return <label className="field check wide"><input type="checkbox" checked={!!value} onChange={(e) => onSave(e.target.checked)} /><span>{f.label}</span></label>
+  const p = { value: v, onChange: (e: { target: { value: string } }) => { dirty.current = true; setV(e.target.value) }, onBlur: () => commit(v) }
   return (
     <label className={'field' + (f.type === 'area' ? ' wide' : '')}><span>{f.label}</span>
-      {f.type === 'area' ? <textarea value={v} onChange={(e) => setV(e.target.value)} onBlur={() => commit(v)} />
+      {f.type === 'area' ? <textarea {...p} />
         : f.type === 'select' ? <select value={v} onChange={(e) => { setV(e.target.value); commit(e.target.value) }}>{[...new Set(['', v, ...(f.options || [])])].map((o) => <option key={o} value={o}>{o || '—'}</option>)}</select>
-        : <input type={f.type === 'num' ? 'number' : f.type} step={f.type === 'num' ? 'any' : undefined} inputMode={f.type === 'num' ? 'decimal' : undefined} value={v}
-            onChange={(e) => setV(e.target.value)} onBlur={() => commit(v)} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur() }} />}
+        // un campo "number" legge la virgola in modo diverso da telefono a telefono; la tastiera "decimal" dell'iPhone non ha il segno meno
+        : <input {...p} type={f.type === 'num' ? 'text' : f.type} inputMode={f.type === 'num' && !((f.min ?? 0) < 0) ? 'decimal' : undefined} aria-invalid={bad || undefined} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur() }} />}
+      {bad && <small role="alert">Non salvato. Scrivi un numero{f.max != null && ` tra ${f.min ?? 0} e ${f.max}`}, per esempio 63,61.</small>}
     </label>
   )
 }

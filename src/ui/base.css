@@ -38,6 +38,7 @@ main:focus { outline: none }
 .field input, .field select, .field textarea { width: 100%; min-height: 48px; padding: 10px 12px; border-radius: 12px; border: 2px solid var(--line); background: var(--field) }
 .field textarea { min-height: 120px; resize: vertical; field-sizing: content; max-height: 50vh }
 .field :is(input, select, textarea):focus { outline: none; border-color: var(--go) }
+.field small { font-size: 16px; color: var(--bad); font-weight: 650 } .field [aria-invalid] { border-color: var(--bad) }
 .field.check { display: flex; gap: 12px; align-items: center; min-height: 48px }
 .field.check input { width: 24px; min-height: 24px; height: 24px; accent-color: var(--go) }
 .field.check span { color: var(--ink); font-size: 18px }

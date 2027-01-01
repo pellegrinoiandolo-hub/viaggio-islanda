@@ -1,10 +1,10 @@
 /* Archivio sul telefono (IndexedDB "viaggi"): `kv` per lo stato, `outbox` per le modifiche da inviare, una riga ciascuna.
    Se non si può usare (navigazione privata, memoria piena) le letture sono vuote e le scritture rispondono false. */
-let db: Promise<IDBDatabase> | null = null
+let db: Promise<IDBDatabase> | null = null, works = false
 const open = () => (db ||= new Promise<IDBDatabase>((ok, no) => {
   const r = indexedDB.open('viaggi', 1)
   r.onupgradeneeded = () => { r.result.createObjectStore('kv'); r.result.createObjectStore('outbox', { autoIncrement: true }) }
-  r.onsuccess = () => { r.result.onclose = () => { db = null }; ok(r.result) }
+  r.onsuccess = () => { r.result.onclose = () => { db = null }; works = true; ok(r.result) }
   r.onerror = () => no(r.error)
 }).catch((e) => { db = null; throw e }))
 
@@ -16,7 +16,7 @@ async function run<T>(store: 'kv' | 'outbox', mode: IDBTransactionMode, job: (s:
       t.oncomplete = () => ok(rs.map((r) => r.result)); t.onabort = t.onerror = () => no(t.error)
     })
   } catch (e) {
-    if (retry && (e as Error)?.name === 'InvalidStateError') { db = null; return run(store, mode, job, false) } // iOS chiude l'archivio quando l'app dorme
+    if (retry && (e as Error)?.name !== 'QuotaExceededError') { db = null; return run(store, mode, job, false) } // iOS chiude l'archivio quando l'app dorme: si riapre, una volta
     throw e
   }
 }
@@ -29,9 +29,10 @@ export const kv = {
 
 export type Change = { key: IDBValidKey; fn: string; args: Record<string, unknown> }
 export const outbox = {
+  /* Se l'archivio c'è ma non risponde, è un errore: una coda illeggibile non è una coda vuota. */
   all: async (): Promise<Change[]> => {
-    try { const [keys, rows] = await run<any>('outbox', 'readonly', (s) => [s.getAllKeys(), s.getAll()]); return keys.map((key: IDBValidKey, i: number) => ({ key, ...rows[i] })) } catch { return [] }
+    try { const [keys, rows] = await run<any>('outbox', 'readonly', (s) => [s.getAllKeys(), s.getAll()]); return keys.map((key: IDBValidKey, i: number) => ({ key, ...rows[i] })) } catch (e) { if (works) throw e; return [] }
   },
   add: async (fn: string, args: object) => { try { await run<any>('outbox', 'readwrite', (s) => [s.add({ fn, args })]); return true } catch { return false } },
-  del: async (key: IDBValidKey) => { try { await run<any>('outbox', 'readwrite', (s) => [s.delete(key)]) } catch {} },
+  del: async (key: IDBValidKey) => { try { await run<any>('outbox', 'readwrite', (s) => [s.delete(key)]); return true } catch { return false } },
 }

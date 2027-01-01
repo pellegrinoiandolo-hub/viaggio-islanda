@@ -20,6 +20,7 @@ const set = (p: Partial<State>) => { S = { ...S, ...p }; subs.forEach((f) => f()
 const subscribe = (f: () => void) => { subs.add(f); return () => { subs.delete(f) } }
 export const useStore = () => useSyncExternalStore(subscribe, () => S)
 
+const delivered = new Set<IDBValidKey>() // righe arrivate al server ma che l'archivio non riesce a togliere: non si rimandano
 let writes = 0, busy = 0, join = '', hide = 0, chan: ReturnType<typeof sb.channel> | null = null
 const ping = () => { chan?.send({ type: 'broadcast', event: 'changed', payload: {} }) }
 export function say(text: string, undo?: () => void) {
@@ -39,12 +40,12 @@ function flush() {
     let sent = 0
     const was = S.offline
     for (;;) {
-      const [c] = await outbox.all()
+      const rest = (await outbox.all()).filter((c) => !delivered.has(c.key)), c = rest[0]
       if (!c) break
       const r = await rpc(c.fn, { k: S.k, ...c.args })
       if (r.denied) { lockOut(); return false }
-      if (r.later) { set({ pending: (await outbox.all()).length, offline: true }); return false }
-      await outbox.del(c.key)
+      if (r.later) { set({ pending: rest.length, offline: true }); return false }
+      if (!(await outbox.del(c.key))) delivered.add(c.key)
       if (r.error) { say('Una modifica non è stata salvata: ' + r.error); queueMicrotask(refresh) }
       sent++
     }
@@ -52,7 +53,7 @@ function flush() {
     if (sent) { ping(); if (was && !S.toast) say('Modifiche inviate') }
     return true
   }
-  return (flushing ||= (navigator.locks ? navigator.locks.request('viaggi-coda', job) : job()).finally(() => { flushing = null }) as Promise<boolean>)
+  return (flushing ||= (navigator.locks ? navigator.locks.request('viaggi-coda', job) : job()).catch(() => false).finally(() => { flushing = null }) as Promise<boolean>)
 }
 
 /* ---- lettura ---- */
@@ -68,6 +69,7 @@ async function read() {
   const at = writes, trip = S.trip
   const [ts, st] = await Promise.all([rpc('trips', { k: S.k }), trip ? rpc('trip_state', { k: S.k, p_trip: trip }) : null])
   if (ts.denied || st?.denied) return lockOut()
+  if (st?.error && !st.later && !S.box) set({ missing: true }) // il server ha risposto: quel viaggio non esiste
   if (ts.error || st?.error) return fail()
   if (busy || writes !== at || S.trip !== trip) { again = true; return }
   const trips = (ts.data as { trip: string; data: Record<string, unknown> }[]).map((t) => toTrip(t.trip, t.data))
@@ -86,14 +88,14 @@ async function read() {
 /* ---- accesso ---- */
 function lockOut() {
   if (chan) { sb.removeChannel(chan); chan = null }
-  forget(true); kv.clear()
+  forget(true); kv.clear(); caches?.delete('foto-v1')
   set({ status: 'locked', k: '', trips: [], trip: '', box: null })
 }
 export const lock = lockOut // le modifiche in attesa restano nella coda e partono al prossimo ingresso
 export function setMe(me: string) { set({ me }); kv.set('me', me) }
 
 async function start(k: string) {
-  set({ k, me: (await kv.get<string>('me')) || '', trips: (await kv.get<Trip[]>('trips')) || [], pending: (await outbox.all()).length })
+  set({ k, me: (await kv.get<string>('me')) || '', trips: (await kv.get<Trip[]>('trips')) || [], pending: (await outbox.all().catch(() => [])).length })
   join = (await kv.get<string>('join')) || ''
   set({ status: S.trips.length ? 'ready' : 'loading' })
   refresh()
@@ -120,7 +122,8 @@ export async function boot() {
 
 export async function openTrip(id: string) {
   if (S.trip === id) return
-  set({ trip: id, box: null, missing: false })
+  clearTimeout(hide)
+  set({ trip: id, box: null, missing: false, toast: null }) // un Annulla rimasto lì agirebbe sul viaggio nuovo
   const c = await kv.get<{ box: Box; at: number }>('state:' + id)
   if (S.trip === id && !S.box && c) set({ box: c.box, syncedAt: c.at })
   refresh()
@@ -128,22 +131,22 @@ export async function openTrip(id: string) {
 
 /* ---- modifiche ---- */
 async function write(fn: string, args: object, change: (b: Box) => Box) {
-  const full = { p_trip: S.trip, ...args }
+  const trip = S.trip, full = { p_trip: trip, ...args }
   writes++; busy++
   try {
     if (S.box) set({ box: change(S.box) })
     if (await outbox.add(fn, full)) { set({ pending: S.pending + 1 }); save() }
-    else { // telefono pieno: o arriva subito al server, o non è salvata
-      const r = await rpc(fn, { k: S.k, ...full })
+    else { // telefono pieno: o arriva subito al server, dopo quelle già in coda, o non è salvata
+      const r = (await flush()) ? await rpc(fn, { k: S.k, ...full }) : { error: 'in coda' }
       if (r.error) {
         say('Memoria del telefono piena: modifica non salvata')
-        const c = await kv.get<{ box: Box }>('state:' + S.trip)
-        if (c) set({ box: c.box })
+        const c = await kv.get<{ box: Box }>('state:' + trip)
+        if (c && S.trip === trip) set({ box: c.box })
         return false
       }
     }
   } finally { busy--; writes++ }
-  flush().then((ok) => { if (!ok && S.k && !S.toast) say('Salvato sul telefono: lo invio appena torna la rete') })
+  flush().then((ok) => ok && flush()).then((ok) => { if (!ok && S.k && !S.toast) say('Salvato sul telefono: lo invio appena torna la rete') })
   return true
 }
 const swap = (b: Box, col: string, id: string, f: (r: Row | undefined) => Row | null): Box => {
@@ -159,14 +162,14 @@ async function add(col: string, data: Record<string, unknown>) {
   return (await put(col, id, data, o)) ? id : null
 }
 async function del(col: string, id: string, quiet = false) {
-  const row = S.box?.items.find((r) => r.col === col && r.id === id), votes = S.box?.votes.filter((v) => v.col === col && v.item === id) || [], trip = S.trip
+  const row = S.box?.items.find((r) => r.col === col && r.id === id), votes = S.box?.votes.filter((v) => v.col === col && v.item === id) || []
   if (!row || !(await write('trip_del', { p_col: col, p_id: id }, (b) => ({ ...swap(b, col, id, () => null), votes: b.votes.filter((v) => !votes.includes(v)) }))) || quiet) return
-  say('Eliminato', () => { if (S.trip !== trip) return; put(col, id, row.data, row.o); votes.forEach((v) => vote(col, id, v.member, true)) })
+  say('Eliminato', () => { put(col, id, row.data, row.o); votes.forEach((v) => vote(col, id, v.member, true)) })
 }
 /* Scambia di posto una voce con la sua vicina nell'elenco dato. */
 function move(col: string, list: Item[], id: string, step: 1 | -1) {
   const i = list.findIndex((x) => x.id === id), a = list[i], b = list[i + step]
-  if (a && b) { put(col, a.id, {}, b.o); put(col, b.id, {}, a.o) }
+  if (a && b) a.o === b.o ? put(col, a.id, {}, b.o + step * 0.001) : (put(col, a.id, {}, b.o), put(col, b.id, {}, a.o)) // due telefoni possono aver dato lo stesso posto
 }
 
 const groups = new WeakMap<Row[], Map<string, Item[]>>()

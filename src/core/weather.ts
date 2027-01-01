@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { kv } from './kv'
+import { useStore } from './store'
 
 const SKY: Record<number, string> = { 0: 'Sereno', 1: 'Poco nuvoloso', 2: 'Nuvoloso a tratti', 3: 'Coperto', 45: 'Nebbia', 48: 'Nebbia gelata', 51: 'Pioviggine', 53: 'Pioviggine', 55: 'Pioviggine fitta',
   56: 'Pioviggine gelata', 57: 'Pioviggine gelata', 61: 'Pioggia debole', 63: 'Pioggia', 65: 'Pioggia forte', 66: 'Pioggia gelata', 67: 'Pioggia gelata', 71: 'Neve debole',
@@ -20,7 +21,7 @@ export async function weather([lat, lon]: [number, number], date: string): Promi
   } catch { return had ?? null }
 }
 export function useWeather(at: [number, number] | null, date: string) {
-  const [w, setW] = useState<Weather | null>(null), [lat, lon] = at || []
-  useEffect(() => { let on = true; setW(null); if (lat != null && lon != null && date) weather([lat, lon], date).then((x) => { if (on) setW(x) }); return () => { on = false } }, [lat, lon, date])
-  return w
+  const [got, setGot] = useState<{ key: string; w: Weather | null }>(), { offline } = useStore(), key = at && date ? JSON.stringify([at, date]) : ''
+  useEffect(() => { let on = true; if (key) { const [p, d] = JSON.parse(key); weather(p, d).then((w) => { if (on) setGot({ key, w }) }) } return () => { on = false } }, [key, offline]) // offline: si riprova quando torna la rete
+  return got?.key === key ? got.w : null
 }

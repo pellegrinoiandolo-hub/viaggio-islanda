@@ -37,7 +37,7 @@ test.describe('durante', () => {
     await expect.poll(() => places(server)[1].data.seen).toBe(true)
     await page.getByRole('button', { name: 'Annulla' }).click(); await expect(h1).toHaveText('Cascata alta')
     await expect.poll(() => places(server)[1].data.seen).toBe(false)
-    for (const _ of [1, 2, 3]) await done.click()
+    for (const _ of [1, 2, 3]) { await page.waitForTimeout(450); await done.click() }
     await expect(h1).toHaveText('Stanotte a Vík')
     await expect(page.getByText('Partenza presto')).toBeVisible()
   })

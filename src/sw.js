@@ -22,12 +22,7 @@ const saved = async (name, req) => (await caches.open(name)).match(req.url, ANY)
 self.addEventListener('fetch', (e) => {
   const req = e.request, u = new URL(req.url), own = u.origin === location.origin
   if (req.method !== 'GET' || (own && u.pathname.startsWith('/dati/'))) return // dati dal vivo: la copia la tiene la pagina
-  if (req.mode === 'navigate') return e.respondWith((async () => { // dalla rete, oppure salvata se la rete manca o non risponde in 3 secondi
-    const had = await caches.match('/', ANY), net = fetch(req)
-    if (!had) return net
-    const r = await Promise.race([net.catch(() => null), new Promise((z) => setTimeout(z, 3000))])
-    return r && r.ok ? r : had
-  })())
+  if (req.mode === 'navigate') return e.respondWith(saved(APP, { url: '/' }).then((had) => had || fetch(req))) // subito la copia salvata: con poca rete una pagina nuova può arrivare senza il suo codice. La versione nuova la porta l'aggiornamento di questo file
   if (own && u.pathname.startsWith('/img/')) return e.respondWith((async () => { // subito quella salvata, intanto si aggiorna
     const had = await saved(PHOTOS, req), net = keep(PHOTOS, req)
     if (had) e.waitUntil(net.catch(() => {}))
