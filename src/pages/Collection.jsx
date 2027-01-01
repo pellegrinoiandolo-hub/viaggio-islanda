@@ -12,20 +12,23 @@ function Costs({ t }) {
   const { tot, paid, owed, bal, moves } = settle(C, m, t.rate)
   const cats = {}; C.forEach((c) => { const k = c.cat || 'Altro'; cats[k] = (cats[k] || 0) + inEur(c, t.rate) }); const cmax = Math.max(1, ...Object.values(cats))
   const b = +t.info.budget || 0, mine = t.me in owed, share = mine ? owed[t.me] : tot / (m.length || 1)
-  const [busy, setBusy] = useState(false)
-  async function xlsx() {
-    setBusy(true)
-    try { await exportXlsx(C, m, t.rate, t.info.name || 'Islanda 2027') } catch (e) { t.say('Esportazione non riuscita: ' + e.message) }
-    setBusy(false)
-  }
-  return <div className="summary">
-    <div className="figure"><b>{eur(tot)}</b><span>speso in tutto</span>
-      {C.length > 0 && <p><button className="btn-quiet" onClick={xlsx} disabled={busy}>{busy ? 'Preparo il file…' : 'Esporta in Excel'}</button></p>}</div>
+  return <div className="summary costs">
+    <div className="figure"><b>{eur(tot)}</b><span>speso in tutto</span></div>
     <div className="figure"><b>{eur(share)}</b><span>{mine ? 'la tua parte' : 'in media a testa'}{b ? ' su ' + eur(b) : ''}</span>{b > 0 && <div className="bar"><i style={{ width: Math.min(100, share / b * 100) + '%' }} /></div>}</div>
-    <div className="panel"><h2 className="sub">Saldi</h2>{bal.length ? bal.map(([x, v]) => <div className="bal two" key={x}><span className="bal-who"><span>{x}</span><span className="note">ha pagato {eur(paid[x])}, sua parte {eur(owed[x])}</span></span>{Math.abs(v) < 0.5 ? <b>{eur(0)}</b> : <b className={v > 0 ? 'pos' : 'neg'}>{v > 0 ? '+' : ''}{eur(v)}</b>}</div>) : <p className="note">Aggiungi i partecipanti in Impostazioni.</p>}
+    <div className="panel balances"><h2 className="sub">Saldi</h2>{bal.length ? bal.map(([x, v]) => <div className="bal two" key={x}><span className="bal-who"><span>{x}</span><span className="note">ha pagato {eur(paid[x])}, sua parte {eur(owed[x])}</span></span>{Math.abs(v) < 0.5 ? <b>{eur(0)}</b> : <b className={v > 0 ? 'pos' : 'neg'}>{v > 0 ? '+' : ''}{eur(v)}</b>}</div>) : <p className="note">Aggiungi i partecipanti in Impostazioni.</p>}
       <div className="moves">{moves.length ? moves.map(([a, c, x]) => <p key={a + c}>{a} dà {eur(x)} a {c}</p>) : <p className="note">Siete in pari.</p>}</div></div>
     <div className="panel"><h2 className="sub">Per categoria</h2>{Object.entries(cats).sort((a, b) => b[1] - a[1]).map(([k, v]) => <div className="bal" key={k}><span>{k}</span><div className="bar"><i style={{ width: v / cmax * 100 + '%' }} /></div><b>{eur(v)}</b></div>)}{!C.length && <p className="note">Nessuna spesa ancora.</p>}</div>
   </div>
+}
+
+function Export({ t }) {
+  const [busy, setBusy] = useState(false)
+  async function xlsx() {
+    setBusy(true)
+    try { await exportXlsx(t.byCol.costs, t.members, t.rate, t.info.name || 'Islanda 2027') } catch (e) { t.say('Esportazione non riuscita: ' + e.message) }
+    setBusy(false)
+  }
+  return <button className="btn-quiet" onClick={xlsx} disabled={busy}>{busy ? 'Preparo il file…' : 'Esporta in Excel'}</button>
 }
 
 function Tasks({ t }) {
@@ -73,10 +76,11 @@ export default function Collection({ col }) {
     {col === 'costs' && <Costs t={t} />}{col === 'tasks' && <Tasks t={t} />}
     {col === 'places' && <div className="panel map-panel"><TripMap places={all} /><p className="note">Numeri: le tappe dei giorni. Rombi gialli: le chicche. <Link to="/mappa">Mappa completa con sentieri e servizi</Link></p></div>}
     <div className="filters">
-      <input type="search" placeholder={'Cerca in ' + s.title.toLowerCase()} value={q} onChange={(e) => setQ(e.target.value)} aria-label="Cerca" />
+      <input type="search" placeholder="Cerca" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Cerca" />
       {s.who && <select value={who} onChange={(e) => setWho(e.target.value)} aria-label="Filtra per persona"><option value="">Tutti</option>{t.members.map((m) => <option key={m}>{m}</option>)}</select>}
       {col === 'places' && <label className="chk-inline"><input type="checkbox" checked={gemOnly} onChange={(e) => setGemOnly(e.target.checked)} /> Solo chicche</label>}
       {s.sorts && <select value={sort} onChange={(e) => setSort(e.target.value)} aria-label="Ordina">{s.sorts.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>}
+      {col === 'costs' && all.length > 0 && <Export t={t} />}
     </div>
     <div className={s.rows ? 'rows' : col === 'days' ? 'days' : 'grid'}>
       {!group && !s.rows && rows.length > 0 && <h2 className="sr">Elenco</h2>}

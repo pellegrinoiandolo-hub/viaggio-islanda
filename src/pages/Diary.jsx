@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { photoUrl, useTrip } from '../lib/store.jsx'
-import { Editor } from '../components/Card.jsx'
+import { DayHead, Editor } from '../components/Card.jsx'
 import { Lightbox, Linkify, PhotoButton } from '../components/ui.jsx'
 import { inEur } from '../lib/costs.js'
-import { eur, fdate, isk, lines, today } from '../lib/util.js'
+import { eur, isk, lines, today } from '../lib/util.js'
 
 /* Photos of a day: those added from the day, plus those uploaded on that date (receipts excluded). */
 const dayPhotos = (d, photos) => photos.filter((p) => p.col !== 'costs' && ((p.col === 'days' && p.item === d.id) || (d.date && p.day === d.date)))
@@ -20,8 +20,7 @@ function Day({ d, i, t, onEdit }) {
   }
   async function addCost() { onEdit('costs', await t.add('costs', { cur: 'EUR', date: d.date, payer: t.me || '' })) }
   return <article id={'g-' + d.id} className={'panel diary' + (d.date === today() ? ' hit' : '')}>
-    <p className="kicker">Giorno {i + 1}{d.date && ', ' + fdate(d.date, { weekday: 'long', day: 'numeric', month: 'long' })}</p>
-    <h2 className="title">{d.title || 'Senza titolo'}</h2>
+    <DayHead d={d} i={i} as="h2" />
 
     {ph.length > 0 && <div className="diary-photos">{ph.map((p, j) => <button key={p.id} onClick={() => setLb(j)} aria-label={'Apri la foto ' + (p.cap || j + 1)}><img src={photoUrl(p.path)} alt="" loading="lazy" /></button>)}</div>}
     <PhotoButton target={{ col: 'days', item: d.id, label: d.title || 'Giorno ' + (i + 1) }} label={ph.length ? 'Aggiungi foto' : 'Aggiungi le foto del giorno'} />

@@ -66,6 +66,9 @@ export default function Aurora() {
     return { day, l, kp: k.length ? Math.max(...k) : null, hrs, avg, v: verdict(l, k.length ? Math.max(...k) : null, avg) }
   })
 
+  const rows = days.map((d, i) => { const p = dayPoint(places, i + 1), l = daylight(d.date, p.lat, p.lon); return { d, i, p, l, w: nightWord(l) } })
+  const same = rows.length > 0 && rows.every((r) => r.w === rows[0].w) // one sentence instead of a column that repeats it
+
   return <section className="page">
     <header className="page-head"><div><h1>Aurora boreale</h1>
       <p className="lede">Per vederla servono tre cose insieme: cielo buio, cielo sgombro e un po' di attività solare. Ad agosto la prima è il limite: le notti tornano buie solo per poche ore, e sempre di più verso fine mese.</p></div></header>
@@ -95,10 +98,10 @@ export default function Aurora() {
     </div>
 
     <div className="panel"><h2 className="panel-title">Luce e buio nei giorni del viaggio</h2>
-      <div className="table-wrap"><table className="aur-t"><thead><tr><th>Giorno</th><th>Alba</th><th>Tramonto</th><th>Buio per l'aurora</th><th>Notte</th></tr></thead>
-        <tbody>{days.map((d, i) => { const p = dayPoint(places, i + 1), l = daylight(d.date, p.lat, p.lon)
-          return <tr key={d.id}><td><Link to={'/itinerario#' + d.id}>{d.date ? fdate(d.date) : 'Giorno ' + (i + 1)}</Link><small>{p.name}</small></td>
-            <td data-l="Alba">{hm(l?.rise)}</td><td data-l="Tramonto">{hm(l?.set)}</td><td data-l="Buio">{l?.dark ? hm(l.dark[0]) + '–' + hm(l.dark[1]) : '—'}</td><td>{nightWord(l)}</td></tr> })}</tbody></table></div>
+      {same && <p>Tutte le notti: {rows[0].w.charAt(0).toLowerCase() + rows[0].w.slice(1)}.</p>}
+      <div className="table-wrap"><table className="aur-t"><thead><tr><th>Giorno</th><th>Alba</th><th>Tramonto</th><th>Buio per l'aurora</th>{!same && <th>Notte</th>}</tr></thead>
+        <tbody>{rows.map(({ d, i, p, l, w }) => <tr key={d.id}><td><Link to={'/itinerario#' + d.id}>{d.date ? fdate(d.date) : 'Giorno ' + (i + 1)}</Link><small>{p.name}</small></td>
+            <td data-l="Alba">{hm(l?.rise)}</td><td data-l="Tramonto">{hm(l?.set)}</td><td data-l="Buio">{l?.dark ? hm(l.dark[0]) + '–' + hm(l.dark[1]) : '—'}</td>{!same && <td className="aur-w">{w}</td>}</tr>)}</tbody></table></div>
       <p className="note">Calcolati sul telefono per i luoghi di ogni giorno. "Buio" vuol dire sole almeno 6 gradi sotto l'orizzonte: l'aurora si vede se è abbastanza forte; con il sole oltre 12 gradi sotto la notte è davvero scura.</p>
     </div>
   </section>

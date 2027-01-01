@@ -59,6 +59,8 @@ Serve sia per pianificare (computer) sia come guida in viaggio (telefono).
 - Caratteri: Archivo stretto (titoli, interfaccia) + Literata (testi lunghi).
 - Desktop: barra laterale e foto grandi. Mobile: menu in basso con Oggi, Itinerario, Luoghi, Spese, Altro.
 - Testo sopra lupino, muschio e lava: sempre `var(--lupine-ink)` (bianco in chiaro, scuro nel tema scuro), mai `#fff`.
+- Spaziature a multipli di 4 px (2 e 6 solo dentro i controlli); testi piccoli 12, 14, 16, 18 px.
+- Il titolo di un giorno è sempre `DayHead` (`Card.jsx`): numero nel cerchio viola, lo stesso segno della mappa.
 - Finestre (`Sheet`, `Lightbox`): `useDialog` in `ui.jsx` gestisce focus, Tab ed Esc.
 - Evitare: maiuscoletto sulle etichette, schede tutte uguali con ombre, emoji come icone.
 
